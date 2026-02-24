@@ -1,0 +1,336 @@
+{
+  "updatedAt": "2026-02-24T14:29:16.802Z",
+  "createdAt": "2026-02-24T14:24:00.160Z",
+  "id": "EIfGext17b8ct4WK",
+  "name": "\\ud83d\\udcde Bitrix24 Disk \\u2192 Telegram (\\u0417\\u0430\\u043f\\u0438\\u0441\\u0438 \\u0437\\u0432\\u043e\\u043d\\u043a\\u043e\\u0432)",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "tg_trigger",
+      "name": "📱 TG Trigger",
+      "position": [
+        -208,
+        304
+      ],
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "webhookId": "f0fae950-4347-461f-a745-a0da71218580",
+      "credentials": {
+        "telegramApi": {
+          "id": "REDACTED",
+          "name": "okk Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Парсинг периода из сообщения пользователя\n// Поддержка: текст и голосовые (для голосовых — период по умолчанию 2 часа)\nconst message = $input.first().json.message;\nconst chatId = message.chat.id;\n\n// Если голосовое — нет текста, берём 2 часа\nlet msg = (message.text || '').toLowerCase().trim();\nif (!msg) msg = 'за 2 часа';\n\nconst now = new Date();\nlet dateFrom, dateTo;\n\n// \"с YYYY-MM-DD по YYYY-MM-DD\"\nconst rangeMatch = msg.match(/с\\s+(\\d{4}-\\d{2}-\\d{2})\\s+по\\s+(\\d{4}-\\d{2}-\\d{2})/);\nif (rangeMatch) {\n  dateFrom = new Date(rangeMatch[1]);\n  dateTo = new Date(rangeMatch[2]); dateTo.setHours(23,59,59);\n}\n\n// \"N часов\"\nif (!dateFrom) {\n  const h = msg.match(/(\\d+)\\s*час/);\n  if (h) { dateFrom = new Date(now - parseInt(h[1])*3600000); dateTo = now; }\n}\n\n// \"сегодня\"\nif (!dateFrom && msg.includes('сегодня')) {\n  dateFrom = new Date(now); dateFrom.setHours(0,0,0,0); dateTo = now;\n}\n\n// \"вчера\"\nif (!dateFrom && msg.includes('вчера')) {\n  dateFrom = new Date(now); dateFrom.setDate(dateFrom.getDate()-1); dateFrom.setHours(0,0,0,0);\n  dateTo = new Date(dateFrom); dateTo.setHours(23,59,59);\n}\n\n// \"N дней\"\nif (!dateFrom) {\n  const d = msg.match(/(\\d+)\\s*д[нн]/);\n  if (d) { dateFrom = new Date(now - parseInt(d[1])*86400000); dateTo = now; }\n}\n\n// \"неделя\"\nif (!dateFrom && msg.includes('недел')) {\n  dateFrom = new Date(now - 7*86400000); dateTo = now;\n}\n\n// \"N месяцев\"\nif (!dateFrom) {\n  const m = msg.match(/(\\d+)\\s*месяц/);\n  if (m) { dateFrom = new Date(now); dateFrom.setMonth(dateFrom.getMonth()-parseInt(m[1])); dateTo = now; }\n  else if (msg.includes('месяц')) { dateFrom = new Date(now); dateFrom.setMonth(dateFrom.getMonth()-1); dateTo = now; }\n}\n\n// \"январь\", \"февраль 2026\"\nconst mn = {'январ':0,'феврал':1,'март':2,'апрел':3,'май':4,'мая':4,'июн':5,'июл':6,'август':7,'сентябр':8,'октябр':9,'ноябр':10,'декабр':11};\nfor (const [name, idx] of Object.entries(mn)) {\n  if (!dateFrom && msg.includes(name)) {\n    const ym = msg.match(/\\d{4}/); const y = ym ? parseInt(ym[0]) : now.getFullYear();\n    dateFrom = new Date(y, idx, 1); dateTo = new Date(y, idx+1, 0, 23,59,59); break;\n  }\n}\n\n// По умолчанию: 2 часа\nif (!dateFrom) { dateFrom = new Date(now - 2*3600000); dateTo = now; }\n\nreturn [{ json: {\n  dateFrom: dateFrom.toISOString(), dateTo: dateTo.toISOString(),\n  chatId,\n  periodLabel: `${dateFrom.toLocaleDateString('ru-RU')} — ${dateTo.toLocaleDateString('ru-RU')}`,\n  isVoice: !message.text\n}}];"
+      },
+      "id": "parse_period",
+      "name": "🤖 Parse Period",
+      "position": [
+        48,
+        304
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "url": "https://henrybonnar.bitrix24.kz/rest/179788/vomecmiid2tw8dbh/disk.folder.getchildren?id=49",
+        "options": {}
+      },
+      "id": "get_subfolders",
+      "name": "📁 Get Subfolders",
+      "position": [
+        288,
+        304
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "jsCode": "// Фильтруем подпапки YYYY-MM по периоду\nconst dateFrom = new Date($('🤖 Parse Period').first().json.dateFrom);\nconst dateTo = new Date($('🤖 Parse Period').first().json.dateTo);\nconst chatId = $('🤖 Parse Period').first().json.chatId;\nconst periodLabel = $('🤖 Parse Period').first().json.periodLabel;\nconst folders = $input.first().json.result || [];\nconst out = [];\nfor (const f of folders) {\n  if (f.TYPE !== 'folder') continue;\n  const m = f.NAME.match(/^(\\d{4})-(\\d{2})$/);\n  if (!m) continue;\n  const fStart = new Date(parseInt(m[1]), parseInt(m[2])-1, 1);\n  const fEnd = new Date(parseInt(m[1]), parseInt(m[2]), 0, 23,59,59);\n  if (fStart <= dateTo && fEnd >= dateFrom) {\n    out.push({json:{folderId:f.ID, folderName:f.NAME, dateFrom:dateFrom.toISOString(), dateTo:dateTo.toISOString(), chatId, periodLabel}});\n  }\n}\nif (!out.length) return [{json:{error:'Нет папок за период', chatId}}];\nreturn out;"
+      },
+      "id": "filter_folders",
+      "name": "🔧 Filter Folders",
+      "position": [
+        528,
+        304
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "loop_folders",
+      "name": "🔄 Loop Folders",
+      "position": [
+        768,
+        304
+      ],
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3
+    },
+    {
+      "parameters": {
+        "url": "=https://henrybonnar.bitrix24.kz/rest/179788/vomecmiid2tw8dbh/disk.folder.getchildren?id={{ $json.folderId }}",
+        "options": {}
+      },
+      "id": "get_files",
+      "name": "📂 Get Files",
+      "position": [
+        1008,
+        384
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "jsCode": "// Фильтр MP3 файлов по дате\nconst dateFrom = new Date($('🤖 Parse Period').first().json.dateFrom);\nconst dateTo = new Date($('🤖 Parse Period').first().json.dateTo);\nconst chatId = $('🤖 Parse Period').first().json.chatId;\nconst files = $input.first().json.result || [];\nconst out = [];\nfor (const f of files) {\n  if (f.TYPE !== 'file') continue;\n  if (!f.NAME.toLowerCase().endsWith('.mp3')) continue;\n  const created = new Date(f.CREATE_TIME);\n  if (created >= dateFrom && created <= dateTo) {\n    out.push({json:{fileId:f.ID, fileName:f.NAME, createTime:f.CREATE_TIME, chatId}});\n  }\n}\nif (!out.length) return [{json:{skip:true, chatId}}];\nreturn out;"
+      },
+      "id": "filter_files",
+      "name": "🔧 Filter Files",
+      "position": [
+        1248,
+        384
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "loop_files",
+      "name": "🔄 Loop Files",
+      "position": [
+        1488,
+        384
+      ],
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3
+    },
+    {
+      "parameters": {
+        "url": "=https://henrybonnar.bitrix24.kz/rest/179788/vomecmiid2tw8dbh/disk.file.get?id={{ $json.fileId }}",
+        "options": {}
+      },
+      "id": "get_url",
+      "name": "⬇️ Get Download URL",
+      "position": [
+        1728,
+        464
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.result.DOWNLOAD_URL }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "download",
+      "name": "⬇️ Download MP3",
+      "position": [
+        1968,
+        464
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "operation": "sendAudio",
+        "chatId": {
+          "__rl": true,
+          "mode": "expression",
+          "value": "={{ $('🤖 Parse Period').first().json.chatId }}"
+        },
+        "additionalFields": {
+          "caption": "=📞 {{ $('⬇️ Get Download URL').item.json.result.NAME }}\n📅 {{ $('⬇️ Get Download URL').item.json.result.CREATE_TIME }}"
+        }
+      },
+      "id": "send_tg",
+      "name": "📱 Send to Telegram",
+      "position": [
+        2208,
+        464
+      ],
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "webhookId": "c02f6f52-f8f4-4f3b-a2ee-246f72f2a207",
+      "credentials": {
+        "telegramApi": {
+          "id": "REDACTED",
+          "name": "okk Telegram account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "⬇️ Download MP3": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "📱 Send to Telegram",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "⬇️ Get Download URL": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "⬇️ Download MP3",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "📁 Get Subfolders": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "🔧 Filter Folders",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "📂 Get Files": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "🔧 Filter Files",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "📱 Send to Telegram": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "🔄 Loop Files",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "📱 TG Trigger": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "🤖 Parse Period",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "🔄 Loop Files": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "🔄 Loop Folders",
+            "type": "main"
+          }
+        ],
+        [
+          {
+            "index": 0,
+            "node": "⬇️ Get Download URL",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "🔄 Loop Folders": {
+      "main": [
+        [],
+        [
+          {
+            "index": 0,
+            "node": "📂 Get Files",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "🔧 Filter Files": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "🔄 Loop Files",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "🔧 Filter Folders": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "🔄 Loop Folders",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "🤖 Parse Period": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "📁 Get Subfolders",
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "pinData": {},
+  "versionId": "f97163a9-3553-46e9-8529-4c40f5c87074",
+  "activeVersionId": null,
+  "versionCounter": 4,
+  "triggerCount": 0,
+  "tags": [],
+  "activeVersion": null
+}
