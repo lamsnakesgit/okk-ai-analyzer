@@ -1,8 +1,8 @@
 {
-  "updatedAt": "2026-02-24T15:15:41.845Z",
+  "updatedAt": "2026-02-24T15:20:43.022Z",
   "createdAt": "2026-02-24T15:08:14.479Z",
   "id": "wfGAm064yqQEACZn",
-  "name": "📱 Bitrix24 Disk → Telegram (Hybrid) FINAL v2",
+  "name": "📱 Bitrix24 Disk to Telegram FINAL (v2.1) [REFRESH PAGE]",
   "description": null,
   "active": false,
   "isArchived": false,
@@ -14,8 +14,9 @@
           "name": "okk Telegram account"
         }
       },
-      "id": "node_tg_trigger",
-      "name": "📱 Сообщение от пользователя",
+      "id": "node_tg_trigger_v3",
+      "name": "TG_Trigger",
+      "notes": "Сообщение от пользователя (запуск вручную)",
       "parameters": {
         "additionalFields": {},
         "updates": [
@@ -23,15 +24,16 @@
         ]
       },
       "position": [
-        -208,
-        304
+        -200,
+        300
       ],
       "type": "n8n-nodes-base.telegramTrigger",
       "typeVersion": 1.1
     },
     {
-      "id": "node_schedule_trigger",
-      "name": "⏰ Запуск по расписанию",
+      "id": "node_schedule_trigger_v3",
+      "name": "Schedule_Trigger",
+      "notes": "Запуск по расписанию (автоматически)",
       "parameters": {
         "rule": {
           "interval": [
@@ -43,15 +45,16 @@
         }
       },
       "position": [
-        -208,
-        64
+        -200,
+        60
       ],
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.1
     },
     {
-      "id": "node_auto_config",
-      "name": "⚙️ Настройки автозапуска",
+      "id": "node_auto_config_v3",
+      "name": "Auto_Config",
+      "notes": "Настройки таймера (часы выгрузки и ID чата)",
       "parameters": {
         "assignments": {
           "assignments": [
@@ -71,94 +74,101 @@
         }
       },
       "position": [
-        -80,
-        144
+        -50,
+        150
       ],
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4
     },
     {
-      "id": "node_parse_period",
-      "name": "🤖 Обработка периода (AI/Code)",
+      "id": "node_parse_period_v3",
+      "name": "Parse_Period",
+      "notes": "Парсинг текста из TG или настроек из Set ноды",
       "parameters": {
-        "jsCode": "const input = $input.first().json;\nconst message = input.message;\n\nlet dateFrom, dateTo, chatId, periodLabel;\nconst now = new Date();\n\n// Параметры из Auto Config (Set ноды)\nconst autoHoursBack = input.hoursBack;\nconst autoChatId = input.chatId;\n\nif (message) {\n  // --- ПРИОРИТЕТ 1: ЗАПУСК ЧЕРЕЗ TELEGRAM ---\n  chatId = message.chat.id;\n  let msg = (message.text || '').toLowerCase().trim();\n  if (!msg) msg = 'за 2 часа';\n\n  const rangeMatch = msg.match(/с\\s+(\\d{4}-\\d{2}-\\d{2})\\s+по\\s+(\\d{4}-\\d{2}-\\d{2})/);\n  if (rangeMatch) {\n    dateFrom = new Date(rangeMatch[1]);\n    dateTo = new Date(rangeMatch[2]);\n    dateTo.setHours(23, 59, 59);\n  } else {\n    // Парсим относительные периоды\n    const h = msg.match(/(\\d+)\\s*час/);\n    if (h) {\n      dateFrom = new Date(now - parseInt(h[1]) * 3600000);\n      dateTo = now;\n    } else if (msg.includes('сегодня')) {\n      dateFrom = new Date(now);\n      dateFrom.setHours(0, 0, 0, 0);\n      dateTo = now;\n    } else if (msg.includes('вчера')) {\n      dateFrom = new Date(now);\n      dateFrom.setDate(dateFrom.getDate() - 1);\n      dateFrom.setHours(0, 0, 0, 0);\n      dateTo = new Date(dateFrom);\n      dateTo.setHours(23, 59, 59);\n    } else if (msg.includes('недел')) {\n      dateFrom = new Date(now - 7 * 86400000);\n      dateTo = now;\n    } else {\n      const mn = {'январ':0,'феврал':1,'март':2,'апрел':3,'май':4,'мая':4,'июн':5,'июл':6,'август':7,'сентябр':8,'октябр':9,'ноябр':10,'декабр':11};\n      for (const [name, idx] of Object.entries(mn)) {\n        if (msg.includes(name)) {\n          const ym = msg.match(/\\d{4}/);\n          const y = ym ? parseInt(ym[0]) : now.getFullYear();\n          dateFrom = new Date(y, idx, 1);\n          dateTo = new Date(y, idx + 1, 0, 23, 59, 59);\n          break;\n        }\n      }\n    }\n  }\n  if (!dateFrom) {\n    dateFrom = new Date(now - 2 * 3600000);\n    dateTo = now;\n  }\n  periodLabel = `TG: ${msg}`;\n} else if (autoHoursBack !== undefined) {\n  // --- ПРИОРИТЕТ 2: ЗАПУСК ПО ТАЙМЕРУ ---\n  const hoursBack = parseInt(autoHoursBack) || 24;\n  dateFrom = new Date(now - hoursBack * 3600000);\n  dateTo = now;\n  chatId = autoChatId || 888005446;\n  periodLabel = `AUTO: ${hoursBack}ч.`;\n} else {\n  // --- ТАЙМЕР ПО УМОЛЧАНИЮ ---\n  dateFrom = new Date(now - 24 * 3600000);\n  dateTo = now;\n  chatId = 888005446;\n  periodLabel = `DEFAULT: 24ч.`;\n}\n\nreturn [{\n  json: {\n    dateFrom: dateFrom.toISOString(),\n    dateTo: dateTo.toISOString(),\n    chatId,\n    periodLabel\n  }\n}];"
+        "jsCode": "const input = $input.first().json;\nconst message = input.message;\n\nlet dateFrom, dateTo, chatId, periodLabel;\nconst now = new Date();\n\nconst autoHoursBack = input.hoursBack;\nconst autoChatId = input.chatId;\n\nif (message) {\n  chatId = message.chat.id;\n  let msg = (message.text || '').toLowerCase().trim();\n  if (!msg) msg = 'за 2 часа';\n\n  const rangeMatch = msg.match(/с\\s+(\\d{4}-\\d{2}-\\d{2})\\s+по\\s+(\\d{4}-\\d{2}-\\d{2})/);\n  if (rangeMatch) {\n    dateFrom = new Date(rangeMatch[1]);\n    dateTo = new Date(rangeMatch[2]);\n    dateTo.setHours(23, 59, 59);\n  } else {\n    // Парсим относительные периоды\n    const h = msg.match(/(\\d+)\\s*час/);\n    if (h) {\n      dateFrom = new Date(now - parseInt(h[1]) * 3600000);\n      dateTo = now;\n    } else if (msg.includes('сегодня')) {\n      dateFrom = new Date(now);\n      dateFrom.setHours(0, 0, 0, 0);\n      dateTo = now;\n    } else if (msg.includes('вчера')) {\n      dateFrom = new Date(now);\n      dateFrom.setDate(dateFrom.getDate() - 1);\n      dateFrom.setHours(0, 0, 0, 0);\n      dateTo = new Date(dateFrom);\n      dateTo.setHours(23, 59, 59);\n    } else if (msg.includes('недел')) {\n      dateFrom = new Date(now - 7 * 86400000);\n      dateTo = now;\n    } else {\n      const mn = {'январ':0,'феврал':1,'март':2,'апрел':3,'май':4,'мая':4,'июн':5,'июл':6,'август':7,'сентябр':8,'октябр':9,'ноябр':10,'декабр':11};\n      for (const [name, idx] of Object.entries(mn)) {\n        if (msg.includes(name)) {\n          const ym = msg.match(/\\d{4}/);\n          const y = ym ? parseInt(ym[0]) : now.getFullYear();\n          dateFrom = new Date(y, idx, 1);\n          dateTo = new Date(y, idx + 1, 0, 23, 59, 59);\n          break;\n        }\n      }\n    }\n  }\n  if (!dateFrom) {\n    dateFrom = new Date(now - 2 * 3600000);\n    dateTo = now;\n  }\n  periodLabel = `TG: ${msg}`;\n} else if (autoHoursBack !== undefined) {\n  const hoursBack = parseInt(autoHoursBack) || 24;\n  dateFrom = new Date(now - hoursBack * 3600000);\n  dateTo = now;\n  chatId = autoChatId || 888005446;\n  periodLabel = `AUTO: ${hoursBack}ч.`;\n} else {\n  dateFrom = new Date(now - 24 * 3600000);\n  dateTo = now;\n  chatId = 888005446;\n  periodLabel = `DEFAULT: 24ч.`;\n}\n\nreturn [{\n  json: {\n    dateFrom: dateFrom.toISOString(),\n    dateTo: dateTo.toISOString(),\n    chatId,\n    periodLabel\n  }\n}];"
       },
       "position": [
-        112,
+        150,
         224
       ],
       "type": "n8n-nodes-base.code",
       "typeVersion": 2
     },
     {
-      "id": "node_calc_months",
-      "name": "📅 Поиск папок (YYYY-MM)",
+      "id": "node_calc_months_v3",
+      "name": "Calc_Months",
+      "notes": "Поиск папок YYYY-MM в Bitrix24 Disk (пагинация)",
       "parameters": {
         "jsCode": "const p = $(\"Parse_Period\").first().json;\nconst from = new Date(p.dateFrom);\nconst to = new Date(p.dateTo);\n\nconst needed = new Set();\nconst cur = new Date(from.getFullYear(), from.getMonth(), 1);\nconst end = new Date(to.getFullYear(), to.getMonth(), 1);\nwhile (cur <= end) {\n  const y = cur.getFullYear();\n  const m = String(cur.getMonth()+1).padStart(2,'0');\n  needed.add(`${y}-${m}`);\n  cur.setMonth(cur.getMonth()+1);\n}\n\nconst baseUrl = 'https://henrybonnar.bitrix24.kz/rest/179788/vomecmiid2tw8dbh/disk.folder.getchildren?id=49';\nlet allFolders = [];\nlet start = 0;\nlet hasMore = true;\n\nwhile (hasMore) {\n  const resp = await this.helpers.httpRequest({\n    method: 'GET',\n    url: `${baseUrl}&start=${start}`,\n    json: true\n  });\n  const items = resp.result || [];\n  allFolders = allFolders.concat(items);\n  if (resp.next) {\n    start = resp.next;\n  } else {\n    hasMore = false;\n  }\n}\n\nconst out = [];\nfor (const f of allFolders) {\n  if (f.TYPE !== 'folder') continue;\n  if (needed.has(f.NAME)) {\n    out.push({\n      json: {\n        folderId: f.ID,\n        folderName: f.NAME,\n        chatId: p.chatId\n      }\n    });\n  }\n}\n\nreturn out.length ? out : [];"
       },
       "position": [
-        352,
+        400,
         224
       ],
       "type": "n8n-nodes-base.code",
       "typeVersion": 2
     },
     {
-      "id": "node_get_files",
-      "name": "📂 Получить все файлы (Bitrix)",
+      "id": "node_get_files_v3_fix4",
+      "name": "Get_Files",
+      "notes": "Получение ВСЕХ файлов из папки (пагинация - обход лимита 50 шт)",
       "parameters": {
         "jsCode": "const folderId = $json.folderId;\nconst baseUrl = `https://henrybonnar.bitrix24.kz/rest/179788/vomecmiid2tw8dbh/disk.folder.getchildren?id=${folderId}`;\n\nlet allFiles = [];\nlet start = 0;\nlet hasMore = true;\n\nwhile (hasMore) {\n  const resp = await this.helpers.httpRequest({\n    method: 'GET',\n    url: `${baseUrl}&start=${start}`,\n    json: true\n  });\n  \n  const items = resp.result || [];\n  allFiles = allFiles.concat(items);\n  \n  if (resp.next) {\n    start = resp.next;\n  } else {\n    hasMore = false;\n  }\n}\n\nreturn { result: allFiles };"
       },
       "position": [
-        576,
+        650,
         224
       ],
       "type": "n8n-nodes-base.code",
       "typeVersion": 2
     },
     {
-      "id": "node_filter_files",
-      "name": "🔧 Фильтр по дате и MP3",
+      "id": "node_filter_files_v3",
+      "name": "Filter_Files",
+      "notes": "Фильтрация файлов по расширению MP3 и точному времени создания",
       "parameters": {
         "jsCode": "const p = $(\"Parse_Period\").first().json;\nconst dateFrom = new Date(p.dateFrom);\nconst dateTo = new Date(p.dateTo);\nconst files = $input.first().json.result || [];\nconst out = [];\nfor (const f of files) {\n  if (f.TYPE !== 'file') continue;\n  if (!f.NAME.toLowerCase().endsWith('.mp3')) continue;\n  const created = new Date(f.CREATE_TIME);\n  if (created >= dateFrom && created <= dateTo) {\n    out.push({json: {fileId: f.ID, fileName: f.NAME, createTime: f.CREATE_TIME, chatId: p.chatId}});\n  }\n}\nif (!out.length) return [];\nreturn out;"
       },
       "position": [
-        800,
+        900,
         224
       ],
       "type": "n8n-nodes-base.code",
       "typeVersion": 2
     },
     {
-      "id": "node_loop_files",
-      "name": "🔄 Цикл по файлам",
+      "id": "node_loop_files_v3_2",
+      "name": "Loop_Files",
+      "notes": "Поочередная обработка найденных файлов",
       "parameters": {
         "options": {}
       },
       "position": [
-        1024,
+        1150,
         224
       ],
       "type": "n8n-nodes-base.splitInBatches",
       "typeVersion": 3
     },
     {
-      "id": "node_get_url",
-      "name": "🔗 Ссылка на файл (Bitrix)",
+      "id": "node_get_url_v3_2",
+      "name": "Get_Download_URL",
+      "notes": "Запрос прямой ссылки на скачивание файла из Bitrix24 Disk API",
       "parameters": {
         "method": "GET",
         "url": "=https://henrybonnar.bitrix24.kz/rest/179788/vomecmiid2tw8dbh/disk.file.get?id={{ $json.fileId }}"
       },
       "position": [
-        1248,
+        1400,
         320
       ],
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2
     },
     {
-      "id": "node_download_mp3",
-      "name": "⬇️ Скачать MP3 в бинарный вид",
+      "id": "node_download_mp3_v3_2",
+      "name": "Download_MP3",
+      "notes": "Скачивание аудио-файла (бинарные данные)",
       "parameters": {
         "method": "GET",
         "options": {
@@ -171,7 +181,7 @@
         "url": "={{ $json.result.DOWNLOAD_URL }}"
       },
       "position": [
-        1472,
+        1650,
         320
       ],
       "type": "n8n-nodes-base.httpRequest",
@@ -184,8 +194,9 @@
           "name": "okk Telegram account"
         }
       },
-      "id": "node_send_to_tg",
-      "name": "📱 Отправить аудио в Telegram",
+      "id": "node_send_to_tg_v3_2",
+      "name": "Send_to_TG",
+      "notes": "Отправка аудио в Telegram с оригинальным именем файла",
       "parameters": {
         "additionalFields": {
           "caption": "={{ $(\"Get_Download_URL\").item.json.result.NAME }}"
@@ -200,176 +211,176 @@
         "resource": "message"
       },
       "position": [
-        1712,
+        1900,
         320
       ],
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2
     },
     {
-      "id": "434b58b4-d7b9-4f86-95dd-8f9072eedd9a",
+      "id": "sticky_final_1_v4",
       "name": "Sticky Note 1",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
+      "parameters": {
+        "content": "### 1. БЛОК ВХОДА (Trigger)\nЗдесь мы ловим команду из Telegram или срабатываем по расписанию.\n- **Auto_Config**: Здесь можно поменять hoursBack для таймера.\n- **Parse_Period**: Умный код, понимает запросы \\\"за 2 часа\\\", \\\"вчера\\\" и т.д.",
+        "height": 250,
+        "width": 400
+      },
       "position": [
         -250,
         -150
       ],
-      "parameters": {
-        "content": "### 1. БЛОК ВХОДА (Триггеры)\nЗдесь мы ловим команду из Telegram или срабатываем по таймеру.\nВ ноде \\\"Настройки автозапуска\\\" можно менять период для таймера.",
-        "height": 200,
-        "width": 350
-      }
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1
     },
     {
-      "id": "271f9e5a-0b54-44c2-8921-870ea692a74a",
-      "name": "Sticky Note 2",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
+      "id": "sticky_final_2_v4",
+      "name": "Sticky Note 2 (Bitrix)",
+      "parameters": {
+        "content": "### 2. БЛОК ПОИСКА (Bitrix24)\nИщем папки месяцев, заходим внутрь и получаем ПОЛНЫЙ список файлов.\n- **Исправлен баг**: Теперь бот \\\"листает\\\" страницы (пагинация), обходя лимит в 50 файлов. Теперь он видит все записи за месяц.\n- **Filter_Files**: Оставляет только свежие MP3.",
+        "height": 250,
+        "width": 400
+      },
       "position": [
-        250,
+        450,
         -150
       ],
-      "parameters": {
-        "content": "### 2. БЛОК ПОИСКА (Bitrix24)\nИщем папку месяца, получаем список ВСЕХ файлов (с пагинацией)\nи фильтруем их по точному времени создания.",
-        "height": 200,
-        "width": 350
-      }
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1
     },
     {
-      "id": "980664c5-df53-4284-ab6d-b8fb71c4db05",
-      "name": "Sticky Note 3",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
+      "id": "sticky_final_3_v4",
+      "name": "Sticky Note 3 (TG)",
+      "parameters": {
+        "content": "### 3. БЛОК ОТПРАВКИ (Telegram)\n- **Get_Download_URL**: Берем ссылку на файл.\n- **Download_MP3**: Скачиваем аудио.\n- **Send_to_TG**: Шлем тебе в бота.",
+        "height": 250,
+        "width": 400
+      },
       "position": [
-        1150,
+        1350,
         -50
       ],
-      "parameters": {
-        "content": "### 3. БЛОК ОТПРАВКИ\nПоочередно берем каждый файл, запрашиваем его прямую ссылку,\nскачиваем и отправляем аудио-сообщением в Telegram.",
-        "height": 200,
-        "width": 350
-      }
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1
     }
   ],
   "connections": {
-    "⚙️ Настройки автозапуска": {
+    "Auto_Config": {
       "main": [
         [
           {
             "index": 0,
-            "node": "🤖 Обработка периода (AI/Code)",
+            "node": "Parse_Period",
             "type": "main"
           }
         ]
       ]
     },
-    "📅 Поиск папок (YYYY-MM)": {
+    "Calc_Months": {
       "main": [
         [
           {
             "index": 0,
-            "node": "📂 Получить все файлы (Bitrix)",
+            "node": "Get_Files",
             "type": "main"
           }
         ]
       ]
     },
-    "⬇️ Скачать MP3 в бинарный вид": {
+    "Download_MP3": {
       "main": [
         [
           {
             "index": 0,
-            "node": "📱 Отправить аудио в Telegram",
+            "node": "Send_to_TG",
             "type": "main"
           }
         ]
       ]
     },
-    "🔧 Фильтр по дате и MP3": {
+    "Filter_Files": {
       "main": [
         [
           {
             "index": 0,
-            "node": "🔄 Цикл по файлам",
+            "node": "Loop_Files",
             "type": "main"
           }
         ]
       ]
     },
-    "🔗 Ссылка на файл (Bitrix)": {
+    "Get_Download_URL": {
       "main": [
         [
           {
             "index": 0,
-            "node": "⬇️ Скачать MP3 в бинарный вид",
+            "node": "Download_MP3",
             "type": "main"
           }
         ]
       ]
     },
-    "📂 Получить все файлы (Bitrix)": {
+    "Get_Files": {
       "main": [
         [
           {
             "index": 0,
-            "node": "🔧 Фильтр по дате и MP3",
+            "node": "Filter_Files",
             "type": "main"
           }
         ]
       ]
     },
-    "🔄 Цикл по файлам": {
+    "Loop_Files": {
       "main": [
         [],
         [
           {
             "index": 0,
-            "node": "🔗 Ссылка на файл (Bitrix)",
+            "node": "Get_Download_URL",
             "type": "main"
           }
         ]
       ]
     },
-    "🤖 Обработка периода (AI/Code)": {
+    "Parse_Period": {
       "main": [
         [
           {
             "index": 0,
-            "node": "📅 Поиск папок (YYYY-MM)",
+            "node": "Calc_Months",
             "type": "main"
           }
         ]
       ]
     },
-    "⏰ Запуск по расписанию": {
+    "Schedule_Trigger": {
       "main": [
         [
           {
             "index": 0,
-            "node": "⚙️ Настройки автозапуска",
+            "node": "Auto_Config",
             "type": "main"
           }
         ]
       ]
     },
-    "📱 Отправить аудио в Telegram": {
+    "Send_to_TG": {
       "main": [
         [
           {
             "index": 0,
-            "node": "🔄 Цикл по файлам",
+            "node": "Loop_Files",
             "type": "main"
           }
         ]
       ]
     },
-    "📱 Сообщение от пользователя": {
+    "TG_Trigger": {
       "main": [
         [
           {
             "index": 0,
-            "node": "🤖 Обработка периода (AI/Code)",
+            "node": "Parse_Period",
             "type": "main"
           }
         ]
@@ -384,9 +395,9 @@
   "staticData": null,
   "meta": null,
   "pinData": {},
-  "versionId": "3bd9e1cb-eca4-4ac1-870e-4524e8c32079",
+  "versionId": "7e385733-f91b-4618-85de-568bf8eb6674",
   "activeVersionId": null,
-  "versionCounter": 7,
+  "versionCounter": 9,
   "triggerCount": 0,
   "shared": [
     {
