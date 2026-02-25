@@ -1,0 +1,588 @@
+{
+    "name": "📱 Bitrix24 to Telegram [v4.2 FINAL] 🚀",
+    "nodes": [
+        {
+            "parameters": {
+                "rule": {
+                    "interval": [
+                        {
+                            "field": "hours"
+                        }
+                    ]
+                }
+            },
+            "id": "node_schedule_v4",
+            "name": "⏰ Запуск по расписанию (Авто)",
+            "type": "n8n-nodes-base.scheduleTrigger",
+            "typeVersion": 1.3,
+            "position": [
+                -528,
+                64
+            ],
+            "notesInFlow": true,
+            "notes": "Автоматическая проверка звонков каждые несколько часов."
+        },
+        {
+            "parameters": {
+                "updates": [
+                    "message"
+                ],
+                "additionalFields": {}
+            },
+            "id": "node_tg_trigger_v4",
+            "name": "📱 Сообщение от пользователя (Запуск)",
+            "type": "n8n-nodes-base.telegramTrigger",
+            "typeVersion": 1.1,
+            "position": [
+                -528,
+                304
+            ],
+            "credentials": {
+                "telegramApi": {
+                    "id": "BZv3x2z5pfH00kd0",
+                    "name": "okk Telegram account"
+                }
+            },
+            "notesInFlow": true,
+            "notes": "Ручной запуск через Telegram. Можно написать '2 часа' или 'вчера'."
+        },
+        {
+            "parameters": {
+                "options": {
+                    "systemMessage": "Ты — нейросетевой парсер дат. Твоя единственная цель — извлечь период из сообщения.\nСегодня: {{ $now.toISO() }}.\nОтвет строго в JSON: { \"dateFrom\": \"ISO\", \"dateTo\": \"ISO\", \"periodLabel\": \"Описание\" }\nЕсли не понимаешь текст, дефолт — последние 2 часа."
+                },
+                "promptType": "define",
+                "text": "={{ $json.message?.text || ($json.hoursBack ? $json.hoursBack + \" hours\" : \"2 hours\") }}"
+            },
+            "id": "node_ai_parser_v4",
+            "name": "AI Date Parser",
+            "type": "@n8n/n8n-nodes-langchain.agent",
+            "typeVersion": 2.2,
+            "position": [
+                -160,
+                224
+            ],
+            "notesInFlow": true,
+            "notes": "Превращает человеческий текст в конкретный диапазон дат ISO."
+        },
+        {
+            "parameters": {
+                "model": "gpt-4o-mini",
+                "options": {}
+            },
+            "id": "node_openai_v4",
+            "name": "OpenAI Chat Model",
+            "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+            "typeVersion": 1,
+            "position": [
+                -160,
+                432
+            ],
+            "credentials": {
+                "openAiApi": {
+                    "id": "H992Vv7xW92H8j35",
+                    "name": "OpenAi account 2 ( personal) 2024-11-23"
+                }
+            },
+            "notesInFlow": true,
+            "notes": "Модель для парсинга дат."
+        },
+        {
+            "parameters": {
+                "jsCode": "const p = $(\"AI Date Parser\").first().json;\nconst from = new Date(p.dateFrom);\nconst to = new Date(p.dateTo);\nconst needed = new Set();\nconst cur = new Date(from.getFullYear(), from.getMonth(), 1);\nconst end = new Date(to.getFullYear(), to.getMonth(), 1);\nwhile (cur <= end) {\n  const y = cur.getFullYear();\n  const m = String(cur.getMonth()+1).padStart(2,'0');\n  needed.add(`${y}-${m}`);\n  cur.setMonth(cur.getMonth()+1);\n}\nconst baseUrl = 'https://henrybonnar.bitrix24.kz/rest/179788/vomecmiid2tw8dbh/disk.folder.getchildren?id=49';\nlet allFolders = [];\nlet start = 0;\nlet hasMore = true;\nlet safetyCount = 0;\nwhile (hasMore && safetyCount < 20) {\n  safetyCount++;\n  const resp = await this.helpers.httpRequest({\n    method: 'GET',\n    url: `${baseUrl}&start=${start}`,\n    json: true\n  });\n  const items = resp.result || [];\n  allFolders = allFolders.concat(items);\n  if (resp.next && safetyCount < 20) {\n    start = resp.next;\n  } else {\n    hasMore = false;\n  }\n}\nconst out = [];\nfor (const f of allFolders) {\n  if (f.TYPE !== 'folder') continue;\n  if (needed.has(f.NAME)) {\n    out.push({json: {folderId: f.ID, folderName: f.NAME, chatId: p.chatId || 888005446}});\n  }\n}\nreturn out;"
+            },
+            "id": "node_calc_m_v4",
+            "name": "Calc_Months",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                160,
+                224
+            ],
+            "notesInFlow": true,
+            "notes": "Ищет папки месяцев (YYYY-MM) в Bitrix24, подходящие под период."
+        },
+        {
+            "parameters": {
+                "jsCode": "const folderId = $json.folderId;\nconst baseUrl = `https://henrybonnar.bitrix24.kz/rest/179788/vomecmiid2tw8dbh/disk.folder.getchildren?id=${folderId}`;\nlet allFiles = [];\nlet start = 0;\nlet hasMore = true;\nlet safety = 0;\nwhile (hasMore && safety < 10) {\n  safety++;\n  const resp = await this.helpers.httpRequest({ method: 'GET', url: `${baseUrl}&start=${start}`, json: true });\n  const items = resp.result || [];\n  allFiles = allFiles.concat(items);\n  if (resp.next && safety < 10) { start = resp.next; } else { hasMore = false; }\n}\nreturn { result: allFiles };"
+            },
+            "id": "node_get_f_v4",
+            "name": "Get_Files",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                416,
+                224
+            ],
+            "notesInFlow": true,
+            "notes": "Выгружает список всех файлов из папки месяца."
+        },
+        {
+            "parameters": {
+                "jsCode": "const p = $(\"AI Date Parser\").first().json;\nconst dateFrom = new Date(p.dateFrom);\nconst dateTo = new Date(p.dateTo);\nconst files = $input.first().json.result || [];\nconst out = [];\nfor (const f of files) {\n  if (f.TYPE !== 'file') continue;\n  if (!f.NAME.toLowerCase().endsWith('.mp3')) continue;\n  const created = new Date(f.CREATE_TIME);\n  if (created >= dateFrom && created <= dateTo) {\n    out.push({json: {fileId: f.ID, fileName: f.NAME, createTime: f.CREATE_TIME, chatId: p.chatId || 888005446}});\n  }\n}\nreturn out;"
+            },
+            "id": "node_filter_f_v4",
+            "name": "Filter_Files",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                672,
+                224
+            ],
+            "notesInFlow": true,
+            "notes": "Оставляет только MP3 звонки, созданные точно в запрошенное время."
+        },
+        {
+            "parameters": {
+                "jsCode": "return $input.all().slice(0, 3);"
+            },
+            "id": "node_limit_v4",
+            "name": "🛑 ОГРАНИЧИТЕЛЬ (3 шт)",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                928,
+                224
+            ],
+            "notesInFlow": true,
+            "notes": "Берем не более 3 звонков за одну итерацию для стабильности."
+        },
+        {
+            "parameters": {
+                "options": {}
+            },
+            "id": "node_loop_v4",
+            "name": "🔄 Цикл по файлам",
+            "type": "n8n-nodes-base.splitInBatches",
+            "typeVersion": 3,
+            "position": [
+                1856,
+                224
+            ],
+            "notesInFlow": true,
+            "notes": "По очереди обрабатывает каждый найденный звонок."
+        },
+        {
+            "parameters": {
+                "url": "=https://henrybonnar.bitrix24.kz/rest/179788/vomecmiid2tw8dbh/disk.file.get?id={{ $json.fileId }}",
+                "options": {}
+            },
+            "id": "node_url_v4",
+            "name": "🔗 Ссылка на файл (Bitrix)",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.2,
+            "position": [
+                2112,
+                320
+            ],
+            "notesInFlow": true,
+            "notes": "Получает временную прямую ссылку на MP3 из Bitrix24."
+        },
+        {
+            "parameters": {
+                "amount": 2,
+                "unit": "seconds"
+            },
+            "id": "node_wait_v4",
+            "name": "Пауза 2с (от aborted)",
+            "type": "n8n-nodes-base.wait",
+            "typeVersion": 1.1,
+            "position": [
+                2368,
+                320
+            ],
+            "notesInFlow": true,
+            "notes": "Пауза для предотвращения ошибок разрыва соединения."
+        },
+        {
+            "parameters": {
+                "url": "={{ $json.result.DOWNLOAD_URL }}",
+                "headerParameters": {
+                    "parameters": [
+                        {
+                            "name": "User-Agent",
+                            "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+                        }
+                    ]
+                },
+                "options": {
+                    "response": {
+                        "response": {
+                            "responseFormat": "file"
+                        }
+                    }
+                }
+            },
+            "maxTries": 3,
+            "retryOnFail": true,
+            "id": "node_dl_v4",
+            "name": "⬇️ Скачать MP3 (v4.1)",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.3,
+            "position": [
+                2624,
+                320
+            ],
+            "notesInFlow": true,
+            "notes": "Загружает аудиофайл с имитацией браузера для обхода защиты."
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://openai-whisper-asr-webservice-production.up.railway.app/asr",
+                "sendQuery": true,
+                "queryParameters": {
+                    "parameters": [
+                        {
+                            "name": "task",
+                            "value": "transcribe"
+                        }
+                    ]
+                },
+                "sendBody": true,
+                "contentType": "multipart-form-data",
+                "bodyParameters": {
+                    "parameters": [
+                        {
+                            "parameterType": "formBinaryData",
+                            "name": "audio_file",
+                            "inputDataFieldName": "=data"
+                        }
+                    ]
+                }
+            },
+            "id": "node_whisper_v4",
+            "name": "openai-whisper-transcribe",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.2,
+            "position": [
+                2880,
+                320
+            ],
+            "notesInFlow": true,
+            "notes": "Транскрибирует аудио в текст через OpenAI Whisper."
+        },
+        {
+            "parameters": {
+                "promptType": "define",
+                "text": "={{ $json.text }}",
+                "options": {
+                    "systemMessage": "Ты - аналитик диалогов продаж, эксперт по выявлению сильных и слабых сторон воронки продаж. Твоя задача - анализировать диалог менеджера с клиентом по 10 обязательным пунктам, которые должны присутствовать в разговоре.\n\n⚠️ ВАЖНО: Ты НЕ оцениваешь вежливость или эмпатию. Ты оцениваешь денежный и юридический результат разговора.\n\n🧩 10 ОБЯЗАТЕЛЬНЫХ ПУНКТОВ АНАЛИЗА:\n1. Первичная квалификация на СУДЕБНОЕ банкротство\n2. Выявление имущества (ключевой риск)\n3. Объяснение сути СУДЕБНОГО банкротства\n4. Защита прав должника\n5. Проблематизация бездействия\n6. Презентация услуги через выгоду клиента\n7. Работа с возражением «страшно / потеряю всё»\n8. Работа с ценой через потери\n9. Закрытие на действие\n10. Контроль завершения сделки\n\n📌 ФОРМАТ ОТВЕТА (JSON):\nВерни СТРОГО JSON-объект следующего вида:\n{\n  \"SD_feedback\": \"Полный детализированный аудит по всем 10 пунктам с рекомендациями и рисками (текст в markdown)\",\n  \"Rate\": 10\n}"
+                }
+            },
+            "id": "node_ai_agent_okk_v4",
+            "name": "AI Agent OKK Audit",
+            "type": "@n8n/n8n-nodes-langchain.agent",
+            "typeVersion": 3,
+            "position": [
+                3136,
+                320
+            ],
+            "notesInFlow": true,
+            "notes": "Основной ИИ-аудитор. Проверяет звонок по 10 пунктам чек-листа ОКК."
+        },
+        {
+            "parameters": {
+                "modelName": "gemini-2.0-flash",
+                "options": {}
+            },
+            "id": "node_gemini_v4",
+            "name": "Google Gemini Model",
+            "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+            "typeVersion": 1,
+            "position": [
+                3136,
+                528
+            ],
+            "credentials": {
+                "googlePalmApi": {
+                    "id": "TyfxHMo8hsFKkbV4",
+                    "name": "HB-tr Google Gemini(PaLM) Api account"
+                }
+            },
+            "notesInFlow": true,
+            "notes": "Модель Gemini 2.0 Flash для быстрого и дешевого анализа."
+        },
+        {
+            "parameters": {
+                "jsCode": "try {\n  const item = $input.first().json;\n  const raw = typeof item.output === 'string' ? item.output : JSON.stringify(item.output);\n  const cleaned = raw.replace(/```json\\n?/g, '').replace(/```\\n?/g, '').trim();\n  const parsed = JSON.parse(cleaned);\n  return [{ json: { ...parsed, Transcription: item.text, Date_time_analyze: new Date().toISOString() } }];\n} catch (e) { return [{ json: { error: e.message, SD_feedback: $input.first().json.output, Rate: 0, Transcription: $input.first().json.text } }]; }"
+            },
+            "id": "node_parse_v4",
+            "name": "Parse_AI_Output",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                3392,
+                320
+            ],
+            "notesInFlow": true,
+            "notes": "Превращает текстовый отчет ИИ в структурированные данные для таблицы."
+        },
+        {
+            "parameters": {
+                "operation": "appendOrUpdate",
+                "documentId": {
+                    "__rl": true,
+                    "value": "1Hg5XfXveO8czrjCM-PDGhkdSuHLF7IXDylwEW5FXhPg",
+                    "mode": "list"
+                },
+                "sheetName": {
+                    "__rl": true,
+                    "value": "gid=0",
+                    "mode": "list"
+                },
+                "columns": {
+                    "mappingMode": "defineBelow",
+                    "value": {
+                        "Transcription": "={{ $json.Transcription }}",
+                        "SD sales trainer feefback": "={{ $json.SD_feedback }}",
+                        "Rate": "={{ $json.Rate }}"
+                    }
+                }
+            },
+            "id": "node_gsheets_v4",
+            "name": "Append to Row (Audit)",
+            "type": "n8n-nodes-base.googleSheets",
+            "typeVersion": 4.7,
+            "position": [
+                3648,
+                320
+            ],
+            "credentials": {
+                "googleApi": {
+                    "id": "LObudUHP2zE387zJ",
+                    "name": "Google Sheets service acc"
+                }
+            },
+            "notesInFlow": true,
+            "notes": "Сохраняет транскрипцию и оценку ИИ в Google Таблицу."
+        },
+        {
+            "parameters": {
+                "operation": "sendMessage",
+                "chatId": "={{ $('AI Date Parser').json.chatId || 888005446 }}",
+                "text": "={{ $json.Transcription ? '✅ Аудит завершен' : '❌ Ошибка' }}\n\n📊 *Результат: {{ $json.Rate }}/10*\n\n{{ $json.SD_feedback }}",
+                "additionalFields": {
+                    "parse_mode": "Markdown"
+                }
+            },
+            "id": "node_tg_report_v4",
+            "name": "📱 Отчет в Telegram",
+            "type": "n8n-nodes-base.telegram",
+            "typeVersion": 1.2,
+            "position": [
+                3904,
+                320
+            ],
+            "credentials": {
+                "telegramApi": {
+                    "id": "BZv3x2z5pfH00kd0",
+                    "name": "okk Telegram account"
+                }
+            },
+            "notesInFlow": true,
+            "notes": "Отправляет короткий отчет и ссылку на полный аудит менеджеру."
+        }
+    ],
+    "connections": {
+        "⏰ Запуск по расписанию (Авто)": {
+            "main": [
+                [
+                    {
+                        "node": "AI Date Parser",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "📱 Сообщение от пользователя (Запуск)": {
+            "main": [
+                [
+                    {
+                        "node": "AI Date Parser",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "AI Date Parser": {
+            "main": [
+                [
+                    {
+                        "node": "Calc_Months",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "OpenAI Chat Model": {
+            "ai_languageModel": [
+                [
+                    {
+                        "node": "AI Date Parser",
+                        "type": "ai_languageModel",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Calc_Months": {
+            "main": [
+                [
+                    {
+                        "node": "Get_Files",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Get_Files": {
+            "main": [
+                [
+                    {
+                        "node": "Filter_Files",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Filter_Files": {
+            "main": [
+                [
+                    {
+                        "node": "🛑 ОГРАНИЧИТЕЛЬ (3 шт)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "🛑 ОГРАНИЧИТЕЛЬ (3 шт)": {
+            "main": [
+                [
+                    {
+                        "node": "🔄 Цикл по файлам",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "🔄 Цикл по файлам": {
+            "main": [
+                [],
+                [
+                    {
+                        "node": "🔗 Ссылка на файл (Bitrix)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "🔗 Ссылка на файл (Bitrix)": {
+            "main": [
+                [
+                    {
+                        "node": "Пауза 2с (от aborted)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Пауза 2с (от aborted)": {
+            "main": [
+                [
+                    {
+                        "node": "⬇️ Скачать MP3 (v4.1)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "⬇️ Скачать MP3 (v4.1)": {
+            "main": [
+                [
+                    {
+                        "node": "openai-whisper-transcribe",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "openai-whisper-transcribe": {
+            "main": [
+                [
+                    {
+                        "node": "AI Agent OKK Audit",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "AI Agent OKK Audit": {
+            "main": [
+                [
+                    {
+                        "node": "Parse_AI_Output",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Google Gemini Model": {
+            "ai_languageModel": [
+                [
+                    {
+                        "node": "AI Agent OKK Audit",
+                        "type": "ai_languageModel",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Parse_AI_Output": {
+            "main": [
+                [
+                    {
+                        "node": "Append to Row (Audit)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Append to Row (Audit)": {
+            "main": [
+                [
+                    {
+                        "node": "📱 Отчет в Telegram",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "📱 Отчет в Telegram": {
+            "main": [
+                [
+                    {
+                        "node": "🔄 Цикл по файлам",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    }
+}

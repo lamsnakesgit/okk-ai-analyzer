@@ -1,0 +1,25 @@
+{
+    "name": "🕵️‍♂️ Оригинал: Ручной ОКК Аудит (Manual)",
+    "nodes": [
+        {
+            "parameters": {
+                "content": "## Чтобы БОТ не отвечал вам же на свои же сообщения нужно:\\n\\nЧтобы получить id !\\n1) Перейдите в бота [userinfobot](https://t.me/userinfobot)\\n2) Отправьте любое сообщение \\n3) В ответе вы получите Your user ID: `444090909`\\n4) Замените в узле IF в поле где написано  `Укажите ваш id`\\n\\n",
+                "height": 328,
+                "width": 420,
+                "color": 3
+            },
+            "type": "n8n-nodes-base.stickyNote",
+            "position": [
+                -2512,
+                -1728
+            ],
+            "typeVersion": 1,
+            "id": "15cb19ef-53d5-44b6-973b-fc8ceabb8d44",
+            "name": "Sticky Note"
+        },
+    ... [ВЕСЬ КОНТЕНТ ПОЛЬЗОВАТЕЛЯ
+        ]
+    ],
+    "connections": { ...
+    }
+}
