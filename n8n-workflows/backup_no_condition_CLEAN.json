@@ -1,0 +1,850 @@
+{
+    "nodes": [
+        {
+            "parameters": {
+                "options": {}
+            },
+            "id": "f0d3aff2-b9cc-438c-babb-b2b16367170e",
+            "name": "Commit date & file name & SHA",
+            "type": "n8n-nodes-base.set",
+            "position": [
+                896,
+                208
+            ],
+            "typeVersion": 3.4
+        },
+        {
+            "parameters": {
+                "content": "### Retrieve and process workflows from n8n",
+                "height": 380,
+                "width": 460,
+                "color": 3
+            },
+            "id": "67189dc6-0bfe-4856-b497-b85581d153ee",
+            "name": "Sticky Note2",
+            "type": "n8n-nodes-base.stickyNote",
+            "position": [
+                384,
+                64
+            ],
+            "typeVersion": 1
+        },
+        {
+            "parameters": {
+                "content": "### Commit + edit/create files if needed",
+                "height": 380,
+                "width": 460,
+                "color": 4
+            },
+            "id": "90d98543-5a36-4ad0-8b1c-71646d38537b",
+            "name": "Sticky Note3",
+            "type": "n8n-nodes-base.stickyNote",
+            "position": [
+                864,
+                64
+            ],
+            "typeVersion": 1
+        },
+        {
+            "parameters": {
+                "rule": {
+                    "interval": [
+                        {
+                            "field": "minutes",
+                            "minutesInterval": 30
+                        }
+                    ]
+                }
+            },
+            "id": "bf281987-7757-4fcf-aa72-7885c504741f",
+            "name": "Schedule Trigger hour,30",
+            "type": "n8n-nodes-base.scheduleTrigger",
+            "position": [
+                -80,
+                208
+            ],
+            "typeVersion": 1.2,
+            "disabled": true
+        },
+        {
+            "parameters": {
+                "authentication": "oAuth2",
+                "operation": "upload",
+                "owner": {
+                    "mode": "name",
+                    "value": "lamsnakesgit"
+                },
+                "repository": {
+                    "mode": "list",
+                    "value": "n8n-workflows-cloud"
+                }
+            },
+            "id": "543764fe-3783-4c91-b49f-2d22be2a07aa",
+            "name": "GitHub Sync Final",
+            "type": "n8n-nodes-base.github",
+            "typeVersion": 1,
+            "position": [
+                1120,
+                208
+            ],
+            "webhookId": "59e3b4ef-ba8c-4c3a-bb9c-743802c26d41",
+            "credentials": {
+                "githubOAuth2Api": {
+                    "id": "CCy83LHFAQIG0VrZ",
+                    "name": "GitHub n8n back up account"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "filters": {},
+                "requestOptions": {}
+            },
+            "id": "6da11d56-7741-4eb5-a634-3e4971833fb1",
+            "name": "Retrieve workflows",
+            "type": "n8n-nodes-base.n8n",
+            "position": [
+                352,
+                672
+            ],
+            "typeVersion": 1,
+            "credentials": {
+                "n8nApi": {
+                    "id": "orMCiJLckCkeoCmK",
+                    "name": "n8n account back up"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "fieldsToAggregate": {
+                    "fieldToAggregate": [
+                        {
+                            "fieldToAggregate": "name"
+                        },
+                        {
+                            "fieldToAggregate": "sha"
+                        },
+                        {
+                            "fieldToAggregate": "path"
+                        }
+                    ]
+                },
+                "outputVar": "all_files",
+                "options": {}
+            },
+            "id": "bb192949-47a4-4e9e-a610-5fa44a75aa05",
+            "name": "Aggregate",
+            "type": "n8n-nodes-base.aggregate",
+            "position": [
+                192,
+                672
+            ],
+            "typeVersion": 1
+        },
+        {
+            "parameters": {
+                "authentication": "oAuth2",
+                "resource": "file",
+                "operation": "list",
+                "owner": {
+                    "__rl": true,
+                    "value": "lamsnakesgit",
+                    "mode": "name"
+                },
+                "repository": {
+                    "__rl": true,
+                    "value": "n8n-workflows-cloud",
+                    "mode": "list",
+                    "cachedResultName": "n8n-workflows-cloud",
+                    "cachedResultUrl": "https://github.com/lamsnakesgit/n8n-workflows-cloud"
+                },
+                "filePath": "="
+            },
+            "id": "e05ee552-00ac-4b25-a866-856fed2c2520",
+            "name": "List files from repo",
+            "type": "n8n-nodes-base.github",
+            "position": [
+                32,
+                672
+            ],
+            "webhookId": "354d699e-44b0-4444-9d31-af7fd4ff5561",
+            "typeVersion": 1,
+            "alwaysOutputData": true,
+            "credentials": {
+                "githubOAuth2Api": {
+                    "id": "CCy83LHFAQIG0VrZ",
+                    "name": "GitHub n8n back up account"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "operation": "toJson",
+                "mode": "each",
+                "options": {
+                    "format": true
+                }
+            },
+            "id": "b9d13938-1cdf-4061-9820-3f9a6b6578af",
+            "name": "Json file",
+            "type": "n8n-nodes-base.convertToFile",
+            "position": [
+                512,
+                672
+            ],
+            "typeVersion": 1.1
+        },
+        {
+            "parameters": {
+                "operation": "binaryToPropery",
+                "options": {}
+            },
+            "id": "deb2d7c1-51b8-4a91-b2bb-72c74f496f00",
+            "name": "To base64",
+            "type": "n8n-nodes-base.extractFromFile",
+            "position": [
+                672,
+                672
+            ],
+            "typeVersion": 1
+        },
+        {
+            "parameters": {
+                "content": "### Retrieve previous file names from Github",
+                "height": 380,
+                "width": 300,
+                "color": 5
+            },
+            "id": "b3aeb6d7-ced9-472b-8165-0ca47c61730f",
+            "name": "Sticky Note1",
+            "type": "n8n-nodes-base.stickyNote",
+            "position": [
+                0,
+                528
+            ],
+            "typeVersion": 1
+        },
+        {
+            "parameters": {
+                "assignments": {
+                    "assignments": [
+                        {
+                            "id": "fe4a36ef-9f04-40e3-99bd-cc517a49b440",
+                            "name": "commitDate",
+                            "type": "string",
+                            "value": "={{ $now.format('dd-MM-yyyy/H:mm') }}"
+                        },
+                        {
+                            "id": "b0fe1bcc-e79c-4a6b-b8b4-44222c8bf4e8",
+                            "name": "fileName",
+                            "type": "string",
+                            "value": "={{ (() => { const wf = $('Retrieve workflows').item.json; const base = wf.name.replace(/\\s+/g, '-').toLowerCase(); const tag = wf.tags && wf.tags[0] ? wf.tags[0].name : 'notag'; return base + '-' + tag + '.json'; })() }}"
+                        },
+                        {
+                            "id": "sha-assign",
+                            "name": "sha",
+                            "type": "string",
+                            "value": "={{ (() => { const currentFileName = $('Retrieve workflows').item.json.name.replace(/\\s+/g, '-').toLowerCase() + '-' + ($('Retrieve workflows').item.json.tags?.[0]?.name || 'notag') + '.json'; const repoFiles = $('Aggregate').item.json.all_files || []; const match = repoFiles.find(f => f.name === currentFileName || f.path === currentFileName); return match ? match.sha : ''; })() }}"
+                        }
+                    ]
+                },
+                "options": {}
+            },
+            "id": "0ca856a4-0a80-43e1-98dd-491cb9af36d8",
+            "name": "Commit date & file name & SHA1",
+            "type": "n8n-nodes-base.set",
+            "position": [
+                832,
+                672
+            ],
+            "typeVersion": 3.4
+        },
+        {
+            "parameters": {
+                "content": "### Retrieve and process workflows from n8n",
+                "height": 380,
+                "width": 460,
+                "color": 3
+            },
+            "id": "a45fb0c4-69a9-4afa-81a7-3234a821e2ff",
+            "name": "Sticky Note",
+            "type": "n8n-nodes-base.stickyNote",
+            "position": [
+                320,
+                528
+            ],
+            "typeVersion": 1
+        },
+        {
+            "parameters": {
+                "content": "### Commit + edit/create files if needed",
+                "height": 380,
+                "width": 460,
+                "color": 4
+            },
+            "id": "8e0c5371-ac9f-4b7a-b39f-c6fe4a632771",
+            "name": "Sticky Note4",
+            "type": "n8n-nodes-base.stickyNote",
+            "position": [
+                800,
+                528
+            ],
+            "typeVersion": 1
+        },
+        {
+            "parameters": {
+                "rule": {
+                    "interval": [
+                        {
+                            "field": "minutes",
+                            "minutesInterval": 30
+                        }
+                    ]
+                }
+            },
+            "id": "6d581daf-81e4-440a-b806-a19fcd8eb459",
+            "name": "Schedule Trigger hour,",
+            "type": "n8n-nodes-base.scheduleTrigger",
+            "position": [
+                -144,
+                672
+            ],
+            "typeVersion": 1.2,
+            "disabled": true
+        },
+        {
+            "parameters": {
+                "authentication": "oAuth2",
+                "resource": "file",
+                "operation": "edit",
+                "owner": {
+                    "mode": "name",
+                    "value": "lamsnakesgit"
+                },
+                "repository": {
+                    "mode": "list",
+                    "value": "n8n-workflows-cloud"
+                },
+                "filePath": "="
+            },
+            "id": "3d15a335-a330-427c-873d-a4b98b40b34f",
+            "name": "GitHub Sync Final1",
+            "type": "n8n-nodes-base.github",
+            "typeVersion": 1,
+            "position": [
+                1056,
+                672
+            ],
+            "webhookId": "59e3b4ef-ba8c-4c3a-bb9c-743802c26d41",
+            "credentials": {
+                "githubOAuth2Api": {
+                    "id": "CCy83LHFAQIG0VrZ",
+                    "name": "GitHub n8n back up account"
+                }
+            },
+            "disabled": true
+        },
+        {
+            "parameters": {
+                "rule": {
+                    "interval": [
+                        {}
+                    ]
+                }
+            },
+            "id": "4b67bfb6-650f-41c2-84b1-1f9cc8d453bc",
+            "name": "Schedule Trigger",
+            "type": "n8n-nodes-base.scheduleTrigger",
+            "position": [
+                48,
+                1312
+            ],
+            "typeVersion": 1.2
+        },
+        {
+            "parameters": {
+                "authentication": "oAuth2",
+                "resource": "file",
+                "operation": "edit",
+                "owner": {
+                    "__rl": true,
+                    "value": "lamsnakesgit",
+                    "mode": "name"
+                },
+                "repository": {
+                    "__rl": true,
+                    "value": "n8n-workflows-cloud",
+                    "mode": "list",
+                    "cachedResultName": "n8n-workflows-cloud",
+                    "cachedResultUrl": "https://github.com/lamsnakesgit/n8n-workflows-cloud"
+                },
+                "filePath": "={{ $('Retrieve workflows1').item.json.name.replace(/\\s+/g, '-').toLowerCase() }}-{{ $('Retrieve workflows1').item.json.tags[0].name }}.json",
+                "fileContent": "={{ $('To base').item.json.data }}",
+                "commitMessage": "=backup-{{ $('Commit date & file name').item.json.commitDate }}"
+            },
+            "id": "9e39e203-feec-4d55-9e71-444e90acfb56",
+            "name": "Update file",
+            "type": "n8n-nodes-base.github",
+            "position": [
+                1328,
+                1232
+            ],
+            "webhookId": "27218087-8df7-474d-a39f-70cfa9c34ec8",
+            "typeVersion": 1,
+            "credentials": {
+                "githubOAuth2Api": {
+                    "id": "CCy83LHFAQIG0VrZ",
+                    "name": "GitHub n8n back up account"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "authentication": "oAuth2",
+                "resource": "file",
+                "owner": {
+                    "__rl": true,
+                    "value": "lamsnakesgit",
+                    "mode": "name"
+                },
+                "repository": {
+                    "__rl": true,
+                    "value": "n8n-workflows-cloud",
+                    "mode": "list",
+                    "cachedResultName": "n8n-workflows-cloud",
+                    "cachedResultUrl": "https://github.com/lamsnakesgit/n8n-workflows-cloud"
+                },
+                "filePath": "={{ $('Retrieve workflows1').item.json.name.replace(/\\s+/g, '-').toLowerCase() }}-{{ $('Retrieve workflows1').item.json.tags[0].name }}.json",
+                "fileContent": "={{ $('To base').item.json.data }}",
+                "commitMessage": "=backup-{{ $node['Commit date & file name'].json.commitDate }}"
+            },
+            "id": "6f84129e-5bc5-4f83-b345-ae8664933ab5",
+            "name": "Upload file",
+            "type": "n8n-nodes-base.github",
+            "position": [
+                1328,
+                1392
+            ],
+            "webhookId": "ce4b561b-acb9-4cd8-b76f-4928dada9674",
+            "typeVersion": 1,
+            "credentials": {
+                "githubOAuth2Api": {
+                    "id": "CCy83LHFAQIG0VrZ",
+                    "name": "GitHub n8n back up account"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "conditions": {
+                    "string": [
+                        {
+                            "value1": "={{ $('Aggregate1').item.json.name }}",
+                            "operation": "contains",
+                            "value2": "={{ \n  $('Retrieve workflows1').item.json.name.replace(/\\s+/g, '-').toLowerCase() \n  + '-' \n  + ( $('Retrieve workflows1').item.json.tags?.[0]?.name || 'notag' ) \n  + '.json' \n}}\n"
+                        }
+                    ]
+                }
+            },
+            "id": "580ee02a-8f9e-4128-94bd-7daa648bbb78",
+            "name": "Check if file exists",
+            "type": "n8n-nodes-base.if",
+            "position": [
+                1168,
+                1312
+            ],
+            "typeVersion": 1
+        },
+        {
+            "parameters": {
+                "assignments": {
+                    "assignments": [
+                        {
+                            "id": "fe4a36ef-9f04-40e3-99bd-cc517a49b440",
+                            "name": "commitDate",
+                            "type": "string",
+                            "value": "={{ $now.format('dd-MM-yyyy/H:mm') }}"
+                        },
+                        {
+                            "id": "b0fe1bcc-e79c-4a6b-b8b4-44222c8bf4e8",
+                            "name": "fileName",
+                            "type": "string",
+                            "value": "={{ $('Retrieve workflows1').item.json.name.replace(/\\s+/g, '-').toLowerCase() }}-{{ $('Retrieve workflows1').item.json.tags[0].name }}.json"
+                        }
+                    ]
+                },
+                "options": {}
+            },
+            "id": "9e9ecefb-91cf-4000-80d8-a112f72423b6",
+            "name": "Commit date & file name",
+            "type": "n8n-nodes-base.set",
+            "position": [
+                1008,
+                1312
+            ],
+            "typeVersion": 3.4
+        },
+        {
+            "parameters": {
+                "filters": {},
+                "requestOptions": {}
+            },
+            "id": "34675114-ca2f-45cf-9ea9-1254459c4119",
+            "name": "Retrieve workflows1",
+            "type": "n8n-nodes-base.n8n",
+            "position": [
+                528,
+                1312
+            ],
+            "typeVersion": 1,
+            "credentials": {
+                "n8nApi": {
+                    "id": "orMCiJLckCkeoCmK",
+                    "name": "n8n account back up"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "fieldsToAggregate": {
+                    "fieldToAggregate": [
+                        {
+                            "fieldToAggregate": "name"
+                        }
+                    ]
+                },
+                "options": {}
+            },
+            "id": "4daaa770-4cbc-42f2-851b-c24f6812fa34",
+            "name": "Aggregate1",
+            "type": "n8n-nodes-base.aggregate",
+            "position": [
+                368,
+                1312
+            ],
+            "typeVersion": 1
+        },
+        {
+            "parameters": {
+                "authentication": "oAuth2",
+                "resource": "file",
+                "operation": "list",
+                "owner": {
+                    "__rl": true,
+                    "value": "lamsnakesgit",
+                    "mode": "name"
+                },
+                "repository": {
+                    "__rl": true,
+                    "value": "n8n-workflows-cloud",
+                    "mode": "list",
+                    "cachedResultName": "n8n-workflows-cloud",
+                    "cachedResultUrl": "https://github.com/lamsnakesgit/n8n-workflows-cloud"
+                },
+                "filePath": "="
+            },
+            "id": "824b123a-262c-4a7e-bb57-ebdfe21ccf44",
+            "name": "List files from repo1",
+            "type": "n8n-nodes-base.github",
+            "position": [
+                208,
+                1312
+            ],
+            "webhookId": "354d699e-44b0-4444-9d31-af7fd4ff5561",
+            "typeVersion": 1,
+            "alwaysOutputData": true,
+            "credentials": {
+                "githubOAuth2Api": {
+                    "id": "CCy83LHFAQIG0VrZ",
+                    "name": "GitHub n8n back up account"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "operation": "toJson",
+                "mode": "each",
+                "options": {
+                    "format": true
+                }
+            },
+            "id": "06e18cfd-d121-4649-8a62-78312d33de2b",
+            "name": "Json file1",
+            "type": "n8n-nodes-base.convertToFile",
+            "position": [
+                688,
+                1312
+            ],
+            "typeVersion": 1.1
+        },
+        {
+            "parameters": {
+                "operation": "binaryToPropery",
+                "options": {}
+            },
+            "id": "1d7fad28-f675-4520-926b-bbe973ca13e0",
+            "name": "To base",
+            "type": "n8n-nodes-base.extractFromFile",
+            "position": [
+                848,
+                1312
+            ],
+            "typeVersion": 1
+        },
+        {
+            "parameters": {
+                "content": "### Retrieve previous file names from Github",
+                "height": 380,
+                "width": 300,
+                "color": 5
+            },
+            "id": "e010f2bc-e3c7-46ab-9c35-075b1014c15f",
+            "name": "Sticky Note5",
+            "type": "n8n-nodes-base.stickyNote",
+            "position": [
+                176,
+                1168
+            ],
+            "typeVersion": 1
+        },
+        {
+            "parameters": {
+                "content": "### Retrieve and process workflows from n8n",
+                "height": 380,
+                "width": 460,
+                "color": 3
+            },
+            "id": "55cdaa96-ff7b-4216-a018-4d8ffe3728a4",
+            "name": "Sticky Note6",
+            "type": "n8n-nodes-base.stickyNote",
+            "position": [
+                496,
+                1168
+            ],
+            "typeVersion": 1
+        },
+        {
+            "parameters": {
+                "content": "### Commit + edit/create files if needed",
+                "height": 380,
+                "width": 460,
+                "color": 4
+            },
+            "id": "76913c35-b180-4849-8d8f-20432bfea9d6",
+            "name": "Sticky Note7",
+            "type": "n8n-nodes-base.stickyNote",
+            "position": [
+                976,
+                1168
+            ],
+            "typeVersion": 1
+        },
+        {
+            "parameters": {
+                "conditions": {
+                    "string": [
+                        {
+                            "value1": "={{ $('Aggregate1').item.json.name }}",
+                            "operation": "contains",
+                            "value2": "={{ $('Retrieve workflows1').item.json.name.replace(/\\s+/g, '-').toLowerCase() }}-{{ $('Retrieve workflows1').item.json.tags[0].name }}.json"
+                        }
+                    ]
+                }
+            },
+            "id": "0a72e450-f7a6-4166-b865-92b950eaa6c5",
+            "name": "Check if file exists1",
+            "type": "n8n-nodes-base.if",
+            "position": [
+                1008,
+                1536
+            ],
+            "typeVersion": 1
+        }
+    ],
+    "connections": {
+        "Commit date & file name & SHA": {
+            "main": [
+                [
+                    {
+                        "node": "GitHub Sync Final",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Retrieve workflows": {
+            "main": [
+                [
+                    {
+                        "node": "Json file",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Aggregate": {
+            "main": [
+                [
+                    {
+                        "node": "Retrieve workflows",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "List files from repo": {
+            "main": [
+                [
+                    {
+                        "node": "Aggregate",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Json file": {
+            "main": [
+                [
+                    {
+                        "node": "To base64",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "To base64": {
+            "main": [
+                [
+                    {
+                        "node": "Commit date & file name & SHA1",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Commit date & file name & SHA1": {
+            "main": [
+                [
+                    {
+                        "node": "GitHub Sync Final1",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Schedule Trigger hour,": {
+            "main": [
+                [
+                    {
+                        "node": "List files from repo",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Schedule Trigger": {
+            "main": [
+                [
+                    {
+                        "node": "List files from repo1",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Check if file exists": {
+            "main": [
+                [
+                    {
+                        "node": "Update file",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Upload file",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Commit date & file name": {
+            "main": [
+                [
+                    {
+                        "node": "Check if file exists",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Retrieve workflows1": {
+            "main": [
+                [
+                    {
+                        "node": "Json file1",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Aggregate1": {
+            "main": [
+                [
+                    {
+                        "node": "Retrieve workflows1",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "List files from repo1": {
+            "main": [
+                [
+                    {
+                        "node": "Aggregate1",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Json file1": {
+            "main": [
+                [
+                    {
+                        "node": "To base",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "To base": {
+            "main": [
+                [
+                    {
+                        "node": "Commit date & file name",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    }
+}

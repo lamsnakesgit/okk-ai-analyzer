@@ -1,0 +1,585 @@
+{
+  "success": true,
+  "data": {
+    "updatedAt": "2026-02-26T13:06:19.183Z",
+    "createdAt": "2025-12-25T13:41:12.428Z",
+    "id": "ABpWEkL2AJrWQxWn",
+    "name": "Auto back up  workflow prev",
+    "description": null,
+    "active": false,
+    "isArchived": false,
+    "nodes": [
+      {
+        "parameters": {
+          "filters": {},
+          "requestOptions": {}
+        },
+        "id": "947b2808-e783-4901-b71b-17d28d1d792b",
+        "name": "Retrieve workflows",
+        "type": "n8n-nodes-base.n8n",
+        "position": [
+          352,
+          144
+        ],
+        "typeVersion": 1,
+        "credentials": {
+          "n8nApi": {
+            "id": "orMCiJLckCkeoCmK",
+            "name": "n8n account back up"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "fieldsToAggregate": {
+            "fieldToAggregate": [
+              {
+                "fieldToAggregate": "name"
+              },
+              {
+                "fieldToAggregate": "sha"
+              }
+            ]
+          },
+          "options": {},
+          "outputVar": "all_files"
+        },
+        "id": "d892a794-44cb-4d8c-b820-07faa719a4ad",
+        "name": "Aggregate",
+        "type": "n8n-nodes-base.aggregate",
+        "position": [
+          192,
+          144
+        ],
+        "typeVersion": 1
+      },
+      {
+        "parameters": {
+          "authentication": "oAuth2",
+          "resource": "file",
+          "operation": "list",
+          "owner": {
+            "__rl": true,
+            "value": "lamsnakesgit",
+            "mode": "name"
+          },
+          "repository": {
+            "__rl": true,
+            "value": "n8n-workflows-cloud",
+            "mode": "list",
+            "cachedResultName": "n8n-workflows-cloud",
+            "cachedResultUrl": "https://github.com/lamsnakesgit/n8n-workflows-cloud"
+          },
+          "filePath": "="
+        },
+        "id": "258fde1e-ce44-43ab-8806-3e08b77f4bcb",
+        "name": "List files from repo",
+        "type": "n8n-nodes-base.github",
+        "position": [
+          32,
+          144
+        ],
+        "webhookId": "354d699e-44b0-4444-9d31-af7fd4ff5561",
+        "typeVersion": 1,
+        "alwaysOutputData": true,
+        "credentials": {
+          "githubOAuth2Api": {
+            "id": "CCy83LHFAQIG0VrZ",
+            "name": "GitHub n8n back up account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "operation": "edit",
+          "resource": "file",
+          "sha": "={{ $node['Commit date & file name'].json.sha }}"
+        },
+        "id": "16240156-4283-427b-96cb-8123ec68f415",
+        "name": "Update file",
+        "type": "n8n-nodes-base.github",
+        "position": [
+          1152,
+          64
+        ],
+        "webhookId": "27218087-8df7-474d-a39f-70cfa9c34ec8",
+        "typeVersion": 1,
+        "credentials": {
+          "githubOAuth2Api": {
+            "id": "CCy83LHFAQIG0VrZ",
+            "name": "GitHub n8n back up account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "operation": "toJson",
+          "mode": "each",
+          "options": {
+            "format": true
+          }
+        },
+        "id": "ffd71a7b-3760-4bba-a890-eae96af2bf20",
+        "name": "Json file",
+        "type": "n8n-nodes-base.convertToFile",
+        "position": [
+          512,
+          144
+        ],
+        "typeVersion": 1.1
+      },
+      {
+        "parameters": {
+          "operation": "binaryToPropery",
+          "options": {}
+        },
+        "id": "34fbbddf-de67-451b-8bf3-ff70cb9ec7e8",
+        "name": "To base64",
+        "type": "n8n-nodes-base.extractFromFile",
+        "position": [
+          672,
+          144
+        ],
+        "typeVersion": 1
+      },
+      {
+        "parameters": {
+          "content": "### Retrieve previous file names from Github",
+          "height": 380,
+          "width": 300,
+          "color": 5
+        },
+        "id": "ab16dea9-5ef9-4192-b3a5-0a1eb26bd0de",
+        "name": "Sticky Note1",
+        "type": "n8n-nodes-base.stickyNote",
+        "position": [
+          0,
+          0
+        ],
+        "typeVersion": 1
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "fe4a36ef-9f04-40e3-99bd-cc517a49b440",
+                "name": "commitDate",
+                "type": "string",
+                "value": "={{ $now.format('dd-MM-yyyy/H:mm') }}"
+              },
+              {
+                "id": "b0fe1bcc-e79c-4a6b-b8b4-44222c8bf4e8",
+                "name": "fileName",
+                "type": "string",
+                "value": "={{ (() => { const wf = $('Retrieve workflows').item.json; const base = wf.name.replace(/\\s+/g, '-').toLowerCase(); const tag = (wf.tags && wf.tags[0]) ? wf.tags[0].name : 'notag'; return base + '-' + tag + '.json'; })() }}"
+              },
+              {
+                "id": "sha-assign-v3-final",
+                "name": "sha",
+                "type": "string",
+                "value": "={{ (() => { const wf = $('Retrieve workflows').item.json; const base = wf.name.replace(/\\s+/g, '-').toLowerCase(); const tag = (wf.tags && wf.tags[0]) ? wf.tags[0].name : 'notag'; const currentFileName = base + '-' + tag + '.json'; const repoFiles = (Array.isArray($('Aggregate').item.json.all_files) ? $('Aggregate').item.json.all_files : []); const match = repoFiles.find(f => (f.name === currentFileName || f.path === currentFileName)); return (match ? match.sha : ''); })() }}"
+              }
+            ]
+          }
+        },
+        "id": "6705c972-ba95-478d-9999-7157dad54b88",
+        "name": "Commit date & file name",
+        "type": "n8n-nodes-base.set",
+        "position": [
+          832,
+          144
+        ],
+        "typeVersion": 3.4
+      },
+      {
+        "parameters": {
+          "content": "### Retrieve and process workflows from n8n",
+          "height": 380,
+          "width": 460,
+          "color": 3
+        },
+        "id": "d495a373-3492-44d7-afc4-910fc2131f90",
+        "name": "Sticky Note2",
+        "type": "n8n-nodes-base.stickyNote",
+        "position": [
+          320,
+          0
+        ],
+        "typeVersion": 1
+      },
+      {
+        "parameters": {
+          "content": "### Commit + edit/create files if needed",
+          "height": 380,
+          "width": 460,
+          "color": 4
+        },
+        "id": "2f6b7b63-8fc2-49ff-bcde-514b455e6224",
+        "name": "Sticky Note3",
+        "type": "n8n-nodes-base.stickyNote",
+        "position": [
+          800,
+          0
+        ],
+        "typeVersion": 1
+      },
+      {
+        "parameters": {
+          "rule": {
+            "interval": [
+              {
+                "field": "minutes",
+                "minutesInterval": 30
+              }
+            ]
+          }
+        },
+        "id": "2b450ed5-9a27-4d84-a5a1-ef67fb1e0a9e",
+        "name": "Schedule Trigger hour,30",
+        "type": "n8n-nodes-base.scheduleTrigger",
+        "position": [
+          -144,
+          144
+        ],
+        "typeVersion": 1.2
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "string": [
+              {
+                "value1": "={{ $('Aggregate').item.json.name }}",
+                "operation": "contains",
+                "value2": "={{ $('Retrieve workflows').item.json.name.replace(/\\s+/g, '-').toLowerCase() }}-{{ $('Retrieve workflows').item.json.tags[0].name }}.json"
+              }
+            ]
+          }
+        },
+        "id": "78556ab7-8c91-4b42-b092-3a68cfc29cf5",
+        "name": "Check if file exists1",
+        "type": "n8n-nodes-base.if",
+        "position": [
+          832,
+          368
+        ],
+        "typeVersion": 1
+      },
+      {
+        "parameters": {
+          "authentication": "oAuth2",
+          "resource": "file",
+          "owner": {
+            "__rl": true,
+            "value": "lamsnakesgit",
+            "mode": "name"
+          },
+          "repository": {
+            "__rl": true,
+            "value": "n8n-workflows-cloud",
+            "mode": "list",
+            "cachedResultName": "n8n-workflows-cloud",
+            "cachedResultUrl": "https://github.com/lamsnakesgit/n8n-workflows-cloud"
+          },
+          "filePath": "={{ $('Retrieve workflows').item.json.name.replace(/\\s+/g, '-').toLowerCase() }}-{{ $('Retrieve workflows').item.json.tags[0].name }}.json",
+          "fileContent": "={{ $('To base64').item.json.data }}",
+          "commitMessage": "=backup-{{ $node['Commit date & file name'].json.commitDate }}"
+        },
+        "id": "4d17e534-1a9f-46dc-bcd7-5870963efd2e",
+        "name": "Upload file1",
+        "type": "n8n-nodes-base.github",
+        "position": [
+          1088,
+          480
+        ],
+        "webhookId": "ce4b561b-acb9-4cd8-b76f-4928dada9674",
+        "typeVersion": 1,
+        "credentials": {
+          "githubOAuth2Api": {
+            "id": "CCy83LHFAQIG0VrZ",
+            "name": "GitHub n8n back up account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "combinator": "and"
+            },
+            "string": [
+              {
+                "operation": "contains",
+                "value1": "={{ $('Aggregate').item.json.name }}",
+                "value2": "={{ (() => { const wf = $('Retrieve workflows').item.json; const base = wf.name.replace(/\\s+/g, '-').toLowerCase(); const tag = (wf.tags && wf.tags[0]) ? wf.tags[0].name : 'notag'; return base + '-' + tag + '.json'; })() }}"
+              }
+            ]
+          }
+        },
+        "id": "868877ae-0c4e-4aa4-99f5-5995af3407a3",
+        "name": "Check if file exists Chek tag if not",
+        "type": "n8n-nodes-base.if",
+        "position": [
+          992,
+          144
+        ],
+        "typeVersion": 1
+      },
+      {
+        "parameters": {
+          "authentication": "oAuth2",
+          "resource": "file",
+          "owner": {
+            "__rl": true,
+            "value": "lamsnakesgit",
+            "mode": "name"
+          },
+          "repository": {
+            "__rl": true,
+            "value": "n8n-workflows-cloud",
+            "mode": "list",
+            "cachedResultName": "n8n-workflows-cloud",
+            "cachedResultUrl": "https://github.com/lamsnakesgit/n8n-workflows-cloud"
+          },
+          "filePath": "={{ (() => { const wf = $('Retrieve workflows').item.json; const base = wf.name.replace(/\\s+/g, '-').toLowerCase(); const tag = wf.tags && wf.tags[0] ? wf.tags[0].name : 'notag'; return `${base}-${tag}.json`; })() }}\n",
+          "fileContent": "={{ $('To base64').item.json.data }}",
+          "commitMessage": "=backup-{{ $node['Commit date & file name'].json.commitDate }}"
+        },
+        "id": "6c634291-b10d-4f0c-aaaa-ec4ba7be9464",
+        "name": "Upload file Replace tag",
+        "type": "n8n-nodes-base.github",
+        "position": [
+          1152,
+          224
+        ],
+        "webhookId": "ce4b561b-acb9-4cd8-b76f-4928dada9674",
+        "typeVersion": 1,
+        "credentials": {
+          "githubOAuth2Api": {
+            "id": "CCy83LHFAQIG0VrZ",
+            "name": "GitHub n8n back up account"
+          }
+        }
+      }
+    ],
+    "connections": {
+      "Aggregate": {
+        "main": [
+          [
+            {
+              "node": "Retrieve workflows",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Json file": {
+        "main": [
+          [
+            {
+              "node": "To base64",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "To base64": {
+        "main": [
+          [
+            {
+              "node": "Commit date & file name",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Retrieve workflows": {
+        "main": [
+          [
+            {
+              "node": "Json file",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "List files from repo": {
+        "main": [
+          [
+            {
+              "node": "Aggregate",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Commit date & file name": {
+        "main": [
+          [
+            {
+              "node": "Check if file exists Chek tag if not",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Schedule Trigger hour,30": {
+        "main": [
+          [
+            {
+              "node": "List files from repo",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Check if file exists1": {
+        "main": [
+          [
+            {
+              "node": "Upload file1",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Check if file exists Chek tag if not": {
+        "main": [
+          [
+            {
+              "node": "Update file",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Upload file Replace tag",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1",
+      "timeSavedMode": "fixed",
+      "callerPolicy": "workflowsFromSameOwner",
+      "availableInMCP": false,
+      "errorWorkflow": "Qj9WOMillrBORFPX"
+    },
+    "staticData": {
+      "node:Schedule Trigger": {
+        "recurrenceRules": []
+      },
+      "node:Schedule Trigger1 daily": {
+        "recurrenceRules": []
+      },
+      "node:Schedule Trigger hour": {
+        "recurrenceRules": []
+      },
+      "node:Schedule Trigger hour,30": {
+        "recurrenceRules": []
+      }
+    },
+    "meta": {
+      "templateCredsSetupCompleted": true
+    },
+    "pinData": {},
+    "versionId": "2030920b-cd93-4b34-a74a-cc4a1a37d99b",
+    "activeVersionId": null,
+    "versionCounter": 95,
+    "triggerCount": 1,
+    "shared": [
+      {
+        "updatedAt": "2025-12-25T13:41:12.430Z",
+        "createdAt": "2025-12-25T13:41:12.430Z",
+        "role": "workflow:owner",
+        "workflowId": "ABpWEkL2AJrWQxWn",
+        "projectId": "byEHRIk7uMo1kClK",
+        "project": {
+          "updatedAt": "2025-11-12T21:35:07.501Z",
+          "createdAt": "2025-11-12T21:16:50.339Z",
+          "id": "byEHRIk7uMo1kClK",
+          "name": "n8n2bizmet cuttocore <n8n2bizmet@teaosp.anonaddy.com>",
+          "type": "personal",
+          "icon": null,
+          "description": null,
+          "projectRelations": [
+            {
+              "updatedAt": "2025-11-12T21:16:50.340Z",
+              "createdAt": "2025-11-12T21:16:50.340Z",
+              "userId": "55999197-a08d-45ac-b041-ba38df7731f0",
+              "projectId": "byEHRIk7uMo1kClK",
+              "user": {
+                "updatedAt": "2026-02-25T19:00:51.000Z",
+                "createdAt": "2025-11-12T21:16:49.970Z",
+                "id": "55999197-a08d-45ac-b041-ba38df7731f0",
+                "email": "n8n2bizmet@teaosp.anonaddy.com",
+                "firstName": "n8n2bizmet",
+                "lastName": "cuttocore",
+                "personalizationAnswers": {
+                  "version": "v4",
+                  "personalization_survey_submitted_at": "2025-11-12T21:40:25.590Z",
+                  "personalization_survey_n8n_version": "1.119.1",
+                  "companyType": "personal",
+                  "reportedSource": "google"
+                },
+                "settings": {
+                  "userActivated": true,
+                  "easyAIWorkflowOnboarded": true,
+                  "firstSuccessfulWorkflowId": "RW5u74wPJQhUxrkm",
+                  "userActivatedAt": 1763315219564,
+                  "npsSurvey": {
+                    "responded": true,
+                    "lastShownAt": 1768141507647
+                  }
+                },
+                "disabled": false,
+                "mfaEnabled": false,
+                "lastActiveAt": "2026-02-25",
+                "isPending": false
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "tags": [
+      {
+        "updatedAt": "2025-12-25T13:36:27.075Z",
+        "createdAt": "2025-12-25T13:36:27.075Z",
+        "id": "RkbyYqah8BeNfbkq",
+        "name": "Lamanopro_"
+      },
+      {
+        "updatedAt": "2026-01-28T12:09:23.356Z",
+        "createdAt": "2026-01-28T12:09:23.356Z",
+        "id": "TTkWASHhYNnIweOu",
+        "name": "instagram.com/lamanopro_"
+      },
+      {
+        "updatedAt": "2026-01-28T12:08:49.630Z",
+        "createdAt": "2026-01-28T12:08:49.630Z",
+        "id": "o5ieG76Un38x43tb",
+        "name": "instagram.com/aiconicvib"
+      },
+      {
+        "updatedAt": "2026-01-28T12:08:31.977Z",
+        "createdAt": "2026-01-28T12:08:31.977Z",
+        "id": "vrkIXwQwiJRU5bGV",
+        "name": "t.me/nnsvt"
+      }
+    ],
+    "activeVersion": null
+  }
+}
