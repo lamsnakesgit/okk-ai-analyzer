@@ -1,0 +1,16 @@
+# Strict Project Rules for AI Assistant
+
+## n8n Workflow Management
+- **NO IN-N8N EDITING**: Never use `update_workflow` or similar tools to modify workflows directly in n8n.
+- **LOCAL JSON ONLY**: All modifications must be done to local `.json` files in the `n8n-workflows/` directory.
+- **IMPORT VIA PASTE**: Provide the user with the final JSON for manual import/paste.
+
+## Logging & Documentation
+- **DIARY (LOG.md)**: Maintain a strict diary in `LOG.md`. 
+  - Update for every significant action.
+  - Include: Time, Goal, Actions Taken, Current Status, Hypotheses, and Achievements.
+- **GIT SYNC**: Always add and commit any new JSON files or log updates immediately.
+
+## Communication
+- Always respond in Russian.
+- Be direct, concise, and transparent about errors.
