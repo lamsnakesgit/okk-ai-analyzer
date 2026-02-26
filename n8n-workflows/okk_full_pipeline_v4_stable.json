@@ -69,13 +69,13 @@
                         {
                             "id": "set.2",
                             "name": "startTime",
-                            "value": "={{ $now.minus({ hours: 1 }).toISO() }}",
+                            "value": "={{ $now.setZone('UTC').minus({ hours: 1 }).toISO() }}",
                             "type": "string"
                         },
                         {
                             "id": "set.3",
                             "name": "endTime",
-                            "value": "={{ $now.toISO() }}",
+                            "value": "={{ $now.setZone('UTC').toISO() }}",
                             "type": "string"
                         },
                         {
@@ -109,13 +109,13 @@
                         {
                             "id": "set.n2",
                             "name": "startTime",
-                            "value": "={{ $now.minus({ hours: 12 }).toISO() }}",
+                            "value": "={{ $now.setZone('UTC').minus({ hours: 12 }).toISO() }}",
                             "type": "string"
                         },
                         {
                             "id": "set.n3",
                             "name": "endTime",
-                            "value": "={{ $now.toISO() }}",
+                            "value": "={{ $now.setZone('UTC').toISO() }}",
                             "type": "string"
                         },
                         {
@@ -149,13 +149,13 @@
                         {
                             "id": "set.t2",
                             "name": "startTime",
-                            "value": "={{ $now.toISO() }}",
+                            "value": "={{ $now.setZone('UTC').toISO() }}",
                             "type": "string"
                         },
                         {
                             "id": "set.t3",
                             "name": "endTime",
-                            "value": "={{ $now.toISO() }}",
+                            "value": "={{ $now.setZone('UTC').toISO() }}",
                             "type": "string"
                         },
                         {
@@ -197,7 +197,7 @@
                 "messages": {
                     "messageValues": [
                         {
-                            "content": "=Системное время: {{ $now }}\nПериод: {{ $json.period }}\nИнтервал: с {{ $json.startTime }} по {{ $json.endTime }}\nЗапрос юзера: {{ $json.manualText }}\n\nТВОЯ ЗАДАЧА: Вернуть ТОЛЬКО строгий JSON с полями DateFrom и DateTo (ISO 8601). Если юзер указал дату (например \"вчера\"), рассчитай её сам от Системного времени. Если не указал - используй готовый Интервал."
+                            "content": "=Системное время: {{ $now.setZone('UTC') }}\nПериод: {{ $json.period }}\nИнтервал: с {{ $json.startTime }} по {{ $json.endTime }}\nЗапрос юзера: {{ $json.manualText }}\n\nТВОЯ ЗАДАЧА: Вернуть ТОЛЬКО строгий JSON с полями DateFrom и DateTo (ISO 8601). Если юзер указал дату (например \"вчера\"), рассчитай её сам от Системного времени. Если не указал - используй готовый Интервал."
                         }
                     ]
                 }
