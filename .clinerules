@@ -6,7 +6,7 @@
 - **IMPORT VIA PASTE**: Provide the user with the final JSON for manual import/paste.
 
 ## Logging & Documentation
-- **DIARY (LOG.md)**: Maintain a strict diary in `LOG.md`. 
+- **DIARY (docs/dev_log.md)**: Maintain a strict diary in `docs/dev_log.md`. 
   - Update for every significant action.
   - Include: Time, Goal, Actions Taken, Current Status, Hypotheses, and Achievements.
 - **GIT SYNC**: Always add and commit any new JSON files or log updates immediately.
