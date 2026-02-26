@@ -1,15 +1,6 @@
 {
-    "name": "Auto back up workflow (FIXED)",
     "nodes": [
         {
-            "id": "node-8-v2",
-            "name": "Schedule Trigger hour,30",
-            "type": "n8n-nodes-base.scheduleTrigger",
-            "typeVersion": 1.2,
-            "position": [
-                -144,
-                144
-            ],
             "parameters": {
                 "rule": {
                     "interval": [
@@ -19,17 +10,17 @@
                         }
                     ]
                 }
-            }
+            },
+            "id": "node-1",
+            "name": "Schedule",
+            "type": "n8n-nodes-base.scheduleTrigger",
+            "typeVersion": 1.2,
+            "position": [
+                0,
+                0
+            ]
         },
         {
-            "id": "node-3-v2",
-            "name": "List files from repo",
-            "type": "n8n-nodes-base.github",
-            "typeVersion": 1,
-            "position": [
-                32,
-                144
-            ],
             "parameters": {
                 "authentication": "oAuth2",
                 "operation": "list",
@@ -43,6 +34,14 @@
                 },
                 "resource": "file"
             },
+            "id": "node-2",
+            "name": "Github_List",
+            "type": "n8n-nodes-base.github",
+            "typeVersion": 1,
+            "position": [
+                200,
+                0
+            ],
             "credentials": {
                 "githubOAuth2Api": {
                     "id": "CCy83LHFAQIG0VrZ",
@@ -51,14 +50,6 @@
             }
         },
         {
-            "id": "node-aggregate-v2",
-            "name": "Aggregate",
-            "type": "n8n-nodes-base.aggregate",
-            "typeVersion": 1,
-            "position": [
-                192,
-                144
-            ],
             "parameters": {
                 "fieldsToAggregate": {
                     "fieldToAggregate": [
@@ -71,18 +62,26 @@
                     ]
                 },
                 "outputVar": "all_files"
-            }
+            },
+            "id": "node-3",
+            "name": "Aggregate",
+            "type": "n8n-nodes-base.aggregate",
+            "typeVersion": 1,
+            "position": [
+                400,
+                0
+            ]
         },
         {
-            "id": "node-retrieve-wf-v2",
-            "name": "Retrieve workflows",
+            "parameters": {},
+            "id": "node-4",
+            "name": "n8n_Workflows",
             "type": "n8n-nodes-base.n8n",
             "typeVersion": 1,
             "position": [
-                352,
-                144
+                600,
+                0
             ],
-            "parameters": {},
             "credentials": {
                 "n8nApi": {
                     "id": "orMCiJLckCkeoCmK",
@@ -91,78 +90,70 @@
             }
         },
         {
-            "id": "node-json-file-v2",
-            "name": "Json file",
-            "type": "n8n-nodes-base.convertToFile",
-            "typeVersion": 1.1,
-            "position": [
-                512,
-                144
-            ],
             "parameters": {
                 "mode": "each",
                 "operation": "toJson",
                 "options": {
                     "format": true
                 }
-            }
+            },
+            "id": "node-5",
+            "name": "To_Json",
+            "type": "n8n-nodes-base.convertToFile",
+            "typeVersion": 1.1,
+            "position": [
+                800,
+                0
+            ]
         },
         {
-            "id": "node-to-base64-v2",
-            "name": "To base64",
+            "parameters": {
+                "operation": "binaryToPropery"
+            },
+            "id": "node-6",
+            "name": "Base64",
             "type": "n8n-nodes-base.extractFromFile",
             "typeVersion": 1,
             "position": [
-                672,
-                144
-            ],
-            "parameters": {
-                "operation": "binaryToPropery"
-            }
+                1000,
+                0
+            ]
         },
         {
-            "id": "node-set-details-v2",
-            "name": "Commit date & file name",
-            "type": "n8n-nodes-base.set",
-            "typeVersion": 3.4,
-            "position": [
-                832,
-                144
-            ],
             "parameters": {
                 "assignments": {
                     "assignments": [
                         {
-                            "id": "id1-v2",
+                            "id": "id1",
                             "name": "commitDate",
                             "type": "string",
                             "value": "={{ $now.format('dd-MM-yyyy/H:mm') }}"
                         },
                         {
-                            "id": "id2-v2",
+                            "id": "id2",
                             "name": "fileName",
                             "type": "string",
-                            "value": "={{ (() => { const wf = $('Retrieve workflows').item.json; const base = wf.name.replace(/\\s+/g, '-').toLowerCase(); const tag = (wf.tags && wf.tags[0]) ? wf.tags[0].name : 'notag'; return base + '-' + tag + '.json'; })() }}"
+                            "value": "={{ $json.name.replace(/\\s+/g, '-').toLowerCase() + '-' + ($json.tags[0]?.name || 'notag') + '.json' }}"
                         },
                         {
-                            "id": "id3-v2",
+                            "id": "id3",
                             "name": "sha",
                             "type": "string",
-                            "value": "={{ (() => { const wf = $('Retrieve workflows').item.json; const base = wf.name.replace(/\\s+/g, '-').toLowerCase(); const tag = (wf.tags && wf.tags[0]) ? wf.tags[0].name : 'notag'; const currentFileName = base + '-' + tag + '.json'; const repoFiles = (Array.isArray($('Aggregate').item.json.all_files) ? $('Aggregate').item.json.all_files : []); const match = repoFiles.find(f => (f.name === currentFileName || f.path === currentFileName)); return (match ? match.sha : ''); })() }}"
+                            "value": "={{ $('Aggregate').first().json.all_files.find(f => f.name === ($json.name.replace(/\\s+/g, '-').toLowerCase() + '-' + ($json.tags[0]?.name || 'notag') + '.json'))?.sha || '' }}"
                         }
                     ]
                 }
-            }
+            },
+            "id": "node-7",
+            "name": "Details",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 3.4,
+            "position": [
+                1200,
+                0
+            ]
         },
         {
-            "id": "node-if-exists-v2",
-            "name": "Check if file exists Chek tag if not",
-            "type": "n8n-nodes-base.if",
-            "typeVersion": 1,
-            "position": [
-                992,
-                144
-            ],
             "parameters": {
                 "conditions": {
                     "options": {
@@ -170,28 +161,27 @@
                     },
                     "string": [
                         {
-                            "operation": "contains",
-                            "value1": "={{ $('Aggregate').item.json.name }}",
-                            "value2": "={{ $node[\"Commit date & file name\"].json.fileName }}"
+                            "operation": "notEmpty",
+                            "value1": "={{ $json.sha }}"
                         }
                     ]
                 }
-            }
-        },
-        {
-            "id": "node-update-file-v2",
-            "name": "Update file",
-            "type": "n8n-nodes-base.github",
+            },
+            "id": "node-8",
+            "name": "Exists?",
+            "type": "n8n-nodes-base.if",
             "typeVersion": 1,
             "position": [
-                1152,
-                64
-            ],
+                1400,
+                0
+            ]
+        },
+        {
             "parameters": {
                 "authentication": "oAuth2",
-                "commitMessage": "=backup-{{ $node[\"Commit date & file name\"].json.commitDate }}",
-                "fileContent": "={{ $('To base64').item.json.data }}",
-                "filePath": "={{ $node[\"Commit date & file name\"].json.fileName }}",
+                "commitMessage": "=backup-{{ $json.commitDate }}",
+                "fileContent": "={{ $('Base64').item.json.data }}",
+                "filePath": "={{ $json.fileName }}",
                 "operation": "edit",
                 "owner": {
                     "mode": "name",
@@ -202,8 +192,16 @@
                     "value": "n8n-workflows-cloud"
                 },
                 "resource": "file",
-                "sha": "={{ $node[\"Commit date & file name\"].json.sha }}"
+                "sha": "={{ $json.sha }}"
             },
+            "id": "node-9",
+            "name": "Github_Update",
+            "type": "n8n-nodes-base.github",
+            "typeVersion": 1,
+            "position": [
+                1600,
+                -100
+            ],
             "credentials": {
                 "githubOAuth2Api": {
                     "id": "CCy83LHFAQIG0VrZ",
@@ -212,19 +210,11 @@
             }
         },
         {
-            "id": "node-upload-file-v2",
-            "name": "Upload file Replace tag",
-            "type": "n8n-nodes-base.github",
-            "typeVersion": 1,
-            "position": [
-                1152,
-                224
-            ],
             "parameters": {
                 "authentication": "oAuth2",
-                "commitMessage": "=backup-{{ $node[\"Commit date & file name\"].json.commitDate }}",
-                "fileContent": "={{ $('To base64').item.json.data }}",
-                "filePath": "={{ $node[\"Commit date & file name\"].json.fileName }}",
+                "commitMessage": "=backup-{{ $json.commitDate }}",
+                "fileContent": "={{ $('Base64').item.json.data }}",
+                "filePath": "={{ $json.fileName }}",
                 "operation": "create",
                 "owner": {
                     "mode": "name",
@@ -236,6 +226,14 @@
                 },
                 "resource": "file"
             },
+            "id": "node-10",
+            "name": "Github_Create",
+            "type": "n8n-nodes-base.github",
+            "typeVersion": 1,
+            "position": [
+                1600,
+                100
+            ],
             "credentials": {
                 "githubOAuth2Api": {
                     "id": "CCy83LHFAQIG0VrZ",
@@ -245,18 +243,18 @@
         }
     ],
     "connections": {
-        "Schedule Trigger hour,30": {
+        "Schedule": {
             "main": [
                 [
                     {
-                        "node": "List files from repo",
+                        "node": "Github_List",
                         "type": "main",
                         "index": 0
                     }
                 ]
             ]
         },
-        "List files from repo": {
+        "Github_List": {
             "main": [
                 [
                     {
@@ -271,77 +269,74 @@
             "main": [
                 [
                     {
-                        "node": "Retrieve workflows",
+                        "node": "n8n_Workflows",
                         "type": "main",
                         "index": 0
                     }
                 ]
             ]
         },
-        "Retrieve workflows": {
+        "n8n_Workflows": {
             "main": [
                 [
                     {
-                        "node": "Json file",
+                        "node": "To_Json",
                         "type": "main",
                         "index": 0
                     }
                 ]
             ]
         },
-        "Json file": {
+        "To_Json": {
             "main": [
                 [
                     {
-                        "node": "To base64",
+                        "node": "Base64",
                         "type": "main",
                         "index": 0
                     }
                 ]
             ]
         },
-        "To base64": {
+        "Base64": {
             "main": [
                 [
                     {
-                        "node": "Commit date & file name",
+                        "node": "Details",
                         "type": "main",
                         "index": 0
                     }
                 ]
             ]
         },
-        "Commit date & file name": {
+        "Details": {
             "main": [
                 [
                     {
-                        "node": "Check if file exists Chek tag if not",
+                        "node": "Exists?",
                         "type": "main",
                         "index": 0
                     }
                 ]
             ]
         },
-        "Check if file exists Chek tag if not": {
+        "Exists?": {
             "main": [
                 [
                     {
-                        "node": "Update file",
+                        "node": "Github_Update",
                         "type": "main",
                         "index": 0
                     }
                 ],
                 [
                     {
-                        "node": "Upload file Replace tag",
+                        "node": "Github_Create",
                         "type": "main",
                         "index": 0
                     }
                 ]
             ]
         }
-    },
-    "settings": {
-        "executionOrder": "v1"
     }
 }
