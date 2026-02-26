@@ -1,0 +1,699 @@
+{
+    "name": "OKK - Полная Архитектура v2 (Gemini + Groq + TG Notifs)",
+    "nodes": [
+        {
+            "parameters": {
+                "rule": {
+                    "interval": [
+                        {
+                            "field": "hours"
+                        }
+                    ]
+                }
+            },
+            "id": "trigger.hourly",
+            "name": "Schedule Trigger Hourly",
+            "type": "n8n-nodes-base.scheduleTrigger",
+            "typeVersion": 1.1,
+            "position": [
+                0,
+                0
+            ]
+        },
+        {
+            "parameters": {
+                "rule": {
+                    "interval": [
+                        {
+                            "field": "hours",
+                            "interval": 12
+                        }
+                    ]
+                }
+            },
+            "id": "trigger.nightly",
+            "name": "Schedule Trigger Nightly",
+            "type": "n8n-nodes-base.scheduleTrigger",
+            "typeVersion": 1.1,
+            "position": [
+                0,
+                200
+            ]
+        },
+        {
+            "parameters": {
+                "updates": [
+                    "message"
+                ],
+                "download": true
+            },
+            "id": "trigger.telegram",
+            "name": "Telegram Trigger",
+            "type": "n8n-nodes-base.telegramTrigger",
+            "typeVersion": 1.1,
+            "position": [
+                0,
+                400
+            ]
+        },
+        {
+            "parameters": {
+                "assignments": {
+                    "assignments": [
+                        {
+                            "id": "set.1",
+                            "name": "period",
+                            "value": "последний час",
+                            "type": "string"
+                        },
+                        {
+                            "id": "set.2",
+                            "name": "startTime",
+                            "value": "={{ $now.minus({ hours: 1 }).toISO() }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "set.3",
+                            "name": "endTime",
+                            "value": "={{ $now.toISO() }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "set.4",
+                            "name": "manualText",
+                            "value": "",
+                            "type": "string"
+                        }
+                    ]
+                }
+            },
+            "id": "set.hourly",
+            "name": "Set Hourly Data",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 3.4,
+            "position": [
+                220,
+                0
+            ]
+        },
+        {
+            "parameters": {
+                "assignments": {
+                    "assignments": [
+                        {
+                            "id": "set.n1",
+                            "name": "period",
+                            "value": "последние 12 часов",
+                            "type": "string"
+                        },
+                        {
+                            "id": "set.n2",
+                            "name": "startTime",
+                            "value": "={{ $now.minus({ hours: 12 }).toISO() }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "set.n3",
+                            "name": "endTime",
+                            "value": "={{ $now.toISO() }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "set.n4",
+                            "name": "manualText",
+                            "value": "",
+                            "type": "string"
+                        }
+                    ]
+                }
+            },
+            "id": "set.nightly",
+            "name": "Set Nightly Data",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 3.4,
+            "position": [
+                220,
+                200
+            ]
+        },
+        {
+            "parameters": {
+                "assignments": {
+                    "assignments": [
+                        {
+                            "id": "set.t1",
+                            "name": "period",
+                            "value": "ручной запрос",
+                            "type": "string"
+                        },
+                        {
+                            "id": "set.t2",
+                            "name": "startTime",
+                            "value": "={{ $now.toISO() }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "set.t3",
+                            "name": "endTime",
+                            "value": "={{ $now.toISO() }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "set.t4",
+                            "name": "manualText",
+                            "value": "={{ $json.message.text }}",
+                            "type": "string"
+                        }
+                    ]
+                }
+            },
+            "id": "set.telegram",
+            "name": "Set Telegram Data",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 3.4,
+            "position": [
+                220,
+                400
+            ]
+        },
+        {
+            "parameters": {},
+            "id": "noop.merge",
+            "name": "NoOp (Объединение)",
+            "type": "n8n-nodes-base.noOp",
+            "typeVersion": 1,
+            "position": [
+                440,
+                200
+            ]
+        },
+        {
+            "parameters": {
+                "resource": "chat",
+                "model": "gpt-4o",
+                "options": {
+                    "responseFormat": "json_object"
+                },
+                "messages": {
+                    "messageValues": [
+                        {
+                            "content": "=Системное время: {{ $now }}\nПериод: {{ $json.period }}\nИнтервал: с {{ $json.startTime }} по {{ $json.endTime }}\nЗапрос юзера: {{ $json.manualText }}\n\nТВОЯ ЗАДАЧА: Вернуть ТОЛЬКО строгий JSON с полями DateFrom и DateTo (ISO 8601). Если юзер указал дату (например \"вчера\"), рассчитай её сам от Системного времени. Если не указал - используй готовый Интервал."
+                        }
+                    ]
+                }
+            },
+            "id": "ai.agent.dates",
+            "name": "AI Agent (Даты)",
+            "type": "n8n-nodes-base.openAi",
+            "typeVersion": 1.1,
+            "position": [
+                660,
+                200
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "let data = { DateFrom: \"\", DateTo: \"\" };\ntry {\n  const aiText = $input.first().json.message.content;\n  data = JSON.parse(aiText.replace(/```json/g, '').replace(/```/g, '').trim());\n} catch (e) {\n  data.DateFrom = $node[\"NoOp (Объединение)\"].json.startTime;\n  data.DateTo = $node[\"NoOp (Объединение)\"].json.endTime;\n}\nreturn data;"
+            },
+            "id": "parse.json",
+            "name": "Parse JSON",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                860,
+                200
+            ]
+        },
+        {
+            "parameters": {
+                "chatId": "ВАШ_ID_ЧАТА",
+                "text": "=⏳ *Начинаю работу!*\nЗапрашиваю звонки из CRM.\nПериод: с {{ $json.DateFrom }} по {{ $json.DateTo }}",
+                "additionalFields": {
+                    "parse_mode": "Markdown"
+                }
+            },
+            "id": "tg.notify.start",
+            "name": "TG: Старт Выгрузки",
+            "type": "n8n-nodes-base.telegram",
+            "typeVersion": 1.1,
+            "position": [
+                1060,
+                200
+            ]
+        },
+        {
+            "parameters": {
+                "url": "=https://{домен}.bitrix24.ru/rest/{user}/{token}/crm.activity.list",
+                "sendQuery": true,
+                "queryParameters": {
+                    "parameters": [
+                        {
+                            "name": "filter[TYPE_ID]",
+                            "value": "2"
+                        },
+                        {
+                            "name": "filter[>=CREATED]",
+                            "value": "={{ $json.DateFrom }}"
+                        },
+                        {
+                            "name": "filter[<=CREATED]",
+                            "value": "={{ $json.DateTo }}"
+                        },
+                        {
+                            "name": "select[]",
+                            "value": "ID"
+                        },
+                        {
+                            "name": "select[]",
+                            "value": "CREATED"
+                        },
+                        {
+                            "name": "select[]",
+                            "value": "FILES"
+                        }
+                    ]
+                }
+            },
+            "id": "bitrix.list",
+            "name": "Запрос звонков Bitrix",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.1,
+            "position": [
+                1260,
+                200
+            ]
+        },
+        {
+            "parameters": {
+                "batchSize": 1,
+                "options": {}
+            },
+            "id": "loop.calls",
+            "name": "Loop (По каждому звонку)",
+            "type": "n8n-nodes-base.loop",
+            "typeVersion": 1,
+            "position": [
+                1460,
+                200
+            ]
+        },
+        {
+            "parameters": {
+                "url": "=https://{домен}.bitrix24.ru/rest/{user}/{token}/disk.file.get",
+                "sendQuery": true,
+                "queryParameters": {
+                    "parameters": [
+                        {
+                            "name": "id",
+                            "value": "={{ $json.FILES[0].id }}"
+                        }
+                    ]
+                }
+            },
+            "id": "bitrix.disk",
+            "name": "Bitrix: Получить файл",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.1,
+            "position": [
+                1660,
+                200
+            ]
+        },
+        {
+            "parameters": {
+                "url": "={{ $json.result.DOWNLOAD_URL }}",
+                "options": {
+                    "response": {
+                        "response": {
+                            "responseFormat": "file",
+                            "outputPropertyName": "data"
+                        }
+                    }
+                }
+            },
+            "id": "download.audio",
+            "name": "Скачать Аудио",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.1,
+            "position": [
+                1860,
+                200
+            ]
+        },
+        {
+            "parameters": {
+                "chatId": "ВАШ_ID_ЧАТА",
+                "text": "=📥 *Скачиваю аудио!*\nID звонка: {{ $node[\"Loop (По каждому звонку)\"].json.ID }}\nДата: {{ $node[\"Loop (По каждому звонку)\"].json.CREATED }}\n\nПередаю на транскрибацию...",
+                "additionalFields": {
+                    "parse_mode": "Markdown"
+                }
+            },
+            "id": "tg.notify.download",
+            "name": "TG: Скачивание",
+            "type": "n8n-nodes-base.telegram",
+            "typeVersion": 1.1,
+            "position": [
+                2060,
+                200
+            ]
+        },
+        {
+            "parameters": {
+                "model": "gemini-1.5-flash",
+                "prompt": "Транскрибируй этот аудиофайл. Верни только текст разговора.",
+                "binaryPropertyName": "data"
+            },
+            "id": "stt.gemini",
+            "name": "Gemini (Транскрибация)",
+            "type": "n8n-nodes-base.googleGemini",
+            "typeVersion": 1,
+            "position": [
+                2280,
+                100
+            ],
+            "onError": "continueErrorOutput"
+        },
+        {
+            "parameters": {
+                "resource": "audio",
+                "operation": "transcribe",
+                "binaryPropertyName": "data",
+                "language": "ru"
+            },
+            "id": "stt.groq",
+            "name": "Groq Whisper (Fallback)",
+            "type": "n8n-nodes-base.groq",
+            "typeVersion": 1,
+            "position": [
+                2500,
+                300
+            ]
+        },
+        {
+            "parameters": {},
+            "id": "noop.merge.stt",
+            "name": "Слияние Текстов",
+            "type": "n8n-nodes-base.noOp",
+            "typeVersion": 1,
+            "position": [
+                2720,
+                200
+            ]
+        },
+        {
+            "parameters": {
+                "chatId": "ВАШ_ID_ЧАТА",
+                "text": "=✅ *Транскрибация завершена!*\nID: {{ $node[\"Loop (По каждому звонку)\"].json.ID }}\nРазмер текста: {{ $json.text ? $json.text.length : 0 }} символов.\n\nНачинаю анализ (ОКК)...",
+                "additionalFields": {
+                    "parse_mode": "Markdown"
+                }
+            },
+            "id": "tg.notify.stt",
+            "name": "TG: Транскрибация завершена",
+            "type": "n8n-nodes-base.telegram",
+            "typeVersion": 1.1,
+            "position": [
+                2920,
+                200
+            ]
+        },
+        {
+            "parameters": {
+                "model": "gemini-1.5-pro",
+                "options": {},
+                "text": "=Ты — строгий специалист Отдела Контроля Качества (ОКК).\nОцени звонок по критериям (От 0 до 100 баллов).\nТРАНСКРИПЦИЯ:\n{{ $node[\"Слияние Текстов\"].json.text }}\n\nКРИТЕРИИ:\n1. Приветствие и представление (назвал ли имя, компанию?)\n2. Выявление потребностей (задавал ли открытые вопросы?)\n3. Презентация продукта (было ли озвучено УТП?)\n4. Отработка возражений (соглашался или спорил?)\n5. Закрытие сделки / Следующий шаг (назначена ли встреча/звонок?)\n\nВЫВЕДИ ОТВЕТ В ФОРМАТЕ:\n- Общий балл: [XX]/100\n- Ошибки менеджера: ...\n- Что сделано хорошо: ...\n- Рекомендация: ..."
+            },
+            "id": "ai.gemini.analyze",
+            "name": "Gemini (Анализ ОКК)",
+            "type": "n8n-nodes-base.googleGemini",
+            "typeVersion": 1,
+            "position": [
+                3120,
+                200
+            ]
+        },
+        {
+            "parameters": {
+                "chatId": "ВАШ_ID_ЧАТА",
+                "text": "=📊 *РЕЗУЛЬТАТ АУДИТА ЗВОНКА*\nID: {{ $node[\"Loop (По каждому звонку)\"].json.ID }}\n\n{{ $json.output }}",
+                "additionalFields": {
+                    "parse_mode": "Markdown"
+                }
+            },
+            "id": "tg.notify.result",
+            "name": "TG: Финальный Результат",
+            "type": "n8n-nodes-base.telegram",
+            "typeVersion": 1.1,
+            "position": [
+                3320,
+                200
+            ]
+        }
+    ],
+    "pinData": {},
+    "connections": {
+        "Schedule Trigger Hourly": {
+            "main": [
+                [
+                    {
+                        "node": "Set Hourly Data",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Schedule Trigger Nightly": {
+            "main": [
+                [
+                    {
+                        "node": "Set Nightly Data",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Telegram Trigger": {
+            "main": [
+                [
+                    {
+                        "node": "Set Telegram Data",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Set Hourly Data": {
+            "main": [
+                [
+                    {
+                        "node": "NoOp (Объединение)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Set Nightly Data": {
+            "main": [
+                [
+                    {
+                        "node": "NoOp (Объединение)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Set Telegram Data": {
+            "main": [
+                [
+                    {
+                        "node": "NoOp (Объединение)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "NoOp (Объединение)": {
+            "main": [
+                [
+                    {
+                        "node": "AI Agent (Даты)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "AI Agent (Даты)": {
+            "main": [
+                [
+                    {
+                        "node": "Parse JSON",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Parse JSON": {
+            "main": [
+                [
+                    {
+                        "node": "TG: Старт Выгрузки",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "TG: Старт Выгрузки": {
+            "main": [
+                [
+                    {
+                        "node": "Запрос звонков Bitrix",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Запрос звонков Bitrix": {
+            "main": [
+                [
+                    {
+                        "node": "Loop (По каждому звонку)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Loop (По каждому звонку)": {
+            "main": [
+                [
+                    {
+                        "node": "Bitrix: Получить файл",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ],
+            "main1": [
+                []
+            ]
+        },
+        "Bitrix: Получить файл": {
+            "main": [
+                [
+                    {
+                        "node": "Скачать Аудио",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Скачать Аудио": {
+            "main": [
+                [
+                    {
+                        "node": "TG: Скачивание",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "TG: Скачивание": {
+            "main": [
+                [
+                    {
+                        "node": "Gemini (Транскрибация)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Gemini (Транскрибация)": {
+            "main": [
+                [
+                    {
+                        "node": "Слияние Текстов",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ],
+            "error": [
+                [
+                    {
+                        "node": "Groq Whisper (Fallback)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Groq Whisper (Fallback)": {
+            "main": [
+                [
+                    {
+                        "node": "Слияние Текстов",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Слияние Текстов": {
+            "main": [
+                [
+                    {
+                        "node": "TG: Транскрибация завершена",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "TG: Транскрибация завершена": {
+            "main": [
+                [
+                    {
+                        "node": "Gemini (Анализ ОКК)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Gemini (Анализ ОКК)": {
+            "main": [
+                [
+                    {
+                        "node": "TG: Финальный Результат",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "TG: Финальный Результат": {
+            "main": [
+                [
+                    {
+                        "node": "Loop (По каждому звонку)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    }
+}

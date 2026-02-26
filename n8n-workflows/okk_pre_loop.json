@@ -1,0 +1,217 @@
+{
+    "name": "OKK - До цикла (Триггеры + Битрикс)",
+    "nodes": [
+        {
+            "parameters": {
+                "rule": {
+                    "interval": [
+                        {
+                            "field": "hours"
+                        }
+                    ]
+                }
+            },
+            "id": "e2e9c125-9610-425b-ae0e-2a07c11f4d01",
+            "name": "Schedule Trigger Hourly",
+            "type": "n8n-nodes-base.scheduleTrigger",
+            "typeVersion": 1.1,
+            "position": [
+                220,
+                180
+            ]
+        },
+        {
+            "parameters": {
+                "rule": {
+                    "interval": [
+                        {
+                            "field": "hours",
+                            "interval": 12
+                        }
+                    ]
+                }
+            },
+            "id": "3b2c1f01-f2f2-4bd5-b1ab-2a3b04a8b7c4",
+            "name": "Schedule Trigger Nightly",
+            "type": "n8n-nodes-base.scheduleTrigger",
+            "typeVersion": 1.1,
+            "position": [
+                220,
+                360
+            ]
+        },
+        {
+            "parameters": {
+                "updates": [
+                    "message"
+                ],
+                "download": true
+            },
+            "id": "6d9b0f4d-0453-488b-a4e9-158a17686561",
+            "name": "Telegram Trigger",
+            "type": "n8n-nodes-base.telegramTrigger",
+            "typeVersion": 1.1,
+            "position": [
+                220,
+                540
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "const trigger = $workflow.activeNodeName;\nconst now = new Date();\nlet start = now.toISOString();\nlet type = \"manual\";\nlet text = \"\";\n\nif (trigger.includes(\"Hourly\")) {\n    start = new Date(now.getTime() - 3600000).toISOString();\n    type = \"последний час\";\n} else if (trigger.includes(\"Nightly\") || trigger.includes(\"12\")) {\n    start = new Date(now.getTime() - 43200000).toISOString();\n    type = \"последние 12 часов\";\n} else {\n    text = $node[\"Telegram Trigger\"]?.json?.message?.text || \"\";\n}\n\nreturn {\n    period: type,\n    startTime: start,\n    endTime: now.toISOString(),\n    manualText: text\n};\n"
+            },
+            "id": "dc9c5bc8-5df0-4a81-bb0e-6f8d0c242aef",
+            "name": "Prep (Нормализация)",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                500,
+                360
+            ]
+        },
+        {
+            "parameters": {
+                "resource": "chat",
+                "model": "gpt-4o",
+                "options": {
+                    "responseFormat": "json_object"
+                },
+                "messages": {
+                    "messageValues": [
+                        {
+                            "content": "=Системное время: {{ $now }}\nПериод: {{ $json.period }}\nИнтервал: с {{ $json.startTime }} по {{ $json.endTime }}\nЗапрос юзера: {{ $json.manualText }}\n\nТВОЯ ЗАДАЧА: Вернуть ТОЛЬКО JSON с полями DateFrom и DateTo. Если юзер указал дату - используй её, иначе используй Интервал."
+                        }
+                    ]
+                }
+            },
+            "id": "180b7a8d-19c2-493e-bc5d-16f3152d5b6e",
+            "name": "AI Agent (OpenAI)",
+            "type": "n8n-nodes-base.openAi",
+            "typeVersion": 1.1,
+            "position": [
+                720,
+                360
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "try {\n  const aiResponse = $input.first().json.message.content;\n  // Убираем возможные маркдаун-теги\n  const cleanJson = aiResponse.replace(/```json/g, '').replace(/```/g, '').trim();\n  const dates = JSON.parse(cleanJson);\n  \n  return {\n    DateFrom: dates.DateFrom,\n    DateTo: dates.DateTo\n  };\n} catch (error) {\n  throw new Error('AI вернул не валидный JSON: ' + error.message);\n}"
+            },
+            "id": "bb40be44-c7ad-4f51-a9f8-7bdf92695c06",
+            "name": "Парсинг JSON дат",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                940,
+                360
+            ]
+        },
+        {
+            "parameters": {
+                "url": "=https://{ваш_домен}.bitrix24.ru/rest/{id_пользователя}/{токен_вебхука}/crm.activity.list",
+                "sendQuery": true,
+                "queryParameters": {
+                    "parameters": [
+                        {
+                            "name": "filter[TYPE_ID]",
+                            "value": "2"
+                        },
+                        {
+                            "name": "filter[>=CREATED]",
+                            "value": "={{ $json.DateFrom }}"
+                        },
+                        {
+                            "name": "filter[<=CREATED]",
+                            "value": "={{ $json.DateTo }}"
+                        },
+                        {
+                            "name": "select[]",
+                            "value": "ID"
+                        },
+                        {
+                            "name": "select[]",
+                            "value": "FILES"
+                        }
+                    ]
+                }
+            },
+            "id": "802bbd06-1bc7-4c4f-bcbc-9e58306059d6",
+            "name": "Запрос записей Bitrix24",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.1,
+            "position": [
+                1160,
+                360
+            ]
+        }
+    ],
+    "pinData": {},
+    "connections": {
+        "Schedule Trigger Hourly": {
+            "main": [
+                [
+                    {
+                        "node": "Prep (Нормализация)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Schedule Trigger Nightly": {
+            "main": [
+                [
+                    {
+                        "node": "Prep (Нормализация)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Telegram Trigger": {
+            "main": [
+                [
+                    {
+                        "node": "Prep (Нормализация)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Prep (Нормализация)": {
+            "main": [
+                [
+                    {
+                        "node": "AI Agent (OpenAI)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "AI Agent (OpenAI)": {
+            "main": [
+                [
+                    {
+                        "node": "Парсинг JSON дат",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Парсинг JSON дат": {
+            "main": [
+                [
+                    {
+                        "node": "Запрос записей Bitrix24",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    }
+}

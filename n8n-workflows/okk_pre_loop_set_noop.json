@@ -1,0 +1,295 @@
+{
+    "name": "OKK - Альтернативная схема (через SET и NoOp)",
+    "nodes": [
+        {
+            "parameters": {
+                "rule": {
+                    "interval": [
+                        {
+                            "field": "hours"
+                        }
+                    ]
+                }
+            },
+            "id": "e2e9c125-9610-425b-ae0e-2a07c11f4d01",
+            "name": "Schedule Trigger Hourly",
+            "type": "n8n-nodes-base.scheduleTrigger",
+            "typeVersion": 1.1,
+            "position": [
+                200,
+                180
+            ]
+        },
+        {
+            "parameters": {
+                "rule": {
+                    "interval": [
+                        {
+                            "field": "hours",
+                            "interval": 12
+                        }
+                    ]
+                }
+            },
+            "id": "3b2c1f01-f2f2-4bd5-b1ab-2a3b04a8b7c4",
+            "name": "Schedule Trigger Nightly",
+            "type": "n8n-nodes-base.scheduleTrigger",
+            "typeVersion": 1.1,
+            "position": [
+                200,
+                360
+            ]
+        },
+        {
+            "parameters": {
+                "updates": [
+                    "message"
+                ],
+                "download": true
+            },
+            "id": "6d9b0f4d-0453-488b-a4e9-158a17686561",
+            "name": "Telegram Trigger",
+            "type": "n8n-nodes-base.telegramTrigger",
+            "typeVersion": 1.1,
+            "position": [
+                200,
+                540
+            ]
+        },
+        {
+            "parameters": {
+                "assignments": {
+                    "assignments": [
+                        {
+                            "id": "8bb3d3a0-f8fa-41aa-bf5b-7c70176865c6",
+                            "name": "period",
+                            "value": "последний час",
+                            "type": "string"
+                        },
+                        {
+                            "id": "63a23869-d46e-4f36-9b88-518206d04261",
+                            "name": "startTime",
+                            "value": "={{ $now.minus({ hours: 1 }).toISO() }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "0b15b3c3-63b7-4a00-b6ae-dfec76a2eb68",
+                            "name": "endTime",
+                            "value": "={{ $now.toISO() }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "eb34421b-8531-4bae-a08b-ec8151478297",
+                            "name": "manualText",
+                            "value": "",
+                            "type": "string"
+                        }
+                    ]
+                }
+            },
+            "id": "d0ea8d10-098b-4a57-810a-3abf70f6911c",
+            "name": "Set Hourly Data",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 3.4,
+            "position": [
+                420,
+                180
+            ]
+        },
+        {
+            "parameters": {
+                "assignments": {
+                    "assignments": [
+                        {
+                            "id": "e2f07399-5633-4f96-be29-d0422955f0b5",
+                            "name": "period",
+                            "value": "последние 12 часов",
+                            "type": "string"
+                        },
+                        {
+                            "id": "e441cbca-e11a-4573-9828-e4eb245037d2",
+                            "name": "startTime",
+                            "value": "={{ $now.minus({ hours: 12 }).toISO() }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "cd0b686e-8260-4965-b733-1ecfcb6aabd8",
+                            "name": "endTime",
+                            "value": "={{ $now.toISO() }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "3be58dd5-8c08-4ed0-bdb8-0d1fc0d1887e",
+                            "name": "manualText",
+                            "value": "",
+                            "type": "string"
+                        }
+                    ]
+                }
+            },
+            "id": "3e46c753-41bb-4af7-ad54-1b1574d7159c",
+            "name": "Set Nightly Data",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 3.4,
+            "position": [
+                420,
+                360
+            ]
+        },
+        {
+            "parameters": {
+                "assignments": {
+                    "assignments": [
+                        {
+                            "id": "3dc2cc98-f52d-4886-9aeb-09af97cfd9fe",
+                            "name": "period",
+                            "value": "ручной запрос",
+                            "type": "string"
+                        },
+                        {
+                            "id": "a9042b36-7c01-443b-b6d8-0ce41a80c950",
+                            "name": "startTime",
+                            "value": "={{ $now.toISO() }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "ed731bc9-d8be-40f4-a551-240fa6af0dfd",
+                            "name": "endTime",
+                            "value": "={{ $now.toISO() }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "f5898ef4-61c1-4235-9856-2dbb8f047053",
+                            "name": "manualText",
+                            "value": "={{ $json.message.text }}",
+                            "type": "string"
+                        }
+                    ]
+                }
+            },
+            "id": "41a12d1b-9ecb-430c-ab23-a1ebd9702ba0",
+            "name": "Set Telegram Data",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 3.4,
+            "position": [
+                420,
+                540
+            ]
+        },
+        {
+            "parameters": {},
+            "id": "f4ee711f-f463-4402-a72d-60a631fbc944",
+            "name": "NoOp (Объединение)",
+            "type": "n8n-nodes-base.noOp",
+            "typeVersion": 1,
+            "position": [
+                680,
+                360
+            ]
+        },
+        {
+            "parameters": {
+                "resource": "chat",
+                "model": "gpt-4o",
+                "options": {
+                    "responseFormat": "json_object"
+                },
+                "messages": {
+                    "messageValues": [
+                        {
+                            "content": "=Системное время: {{ $now }}\nПериод: {{ $json.period }}\nИнтервал: с {{ $json.startTime }} по {{ $json.endTime }}\nЗапрос юзера: {{ $json.manualText }}\n\nТВОЯ ЗАДАЧА: Вернуть ТОЛЬКО JSON с полями DateFrom и DateTo. Если юзер указал дату - используй её, иначе используй Интервал."
+                        }
+                    ]
+                }
+            },
+            "id": "180b7a8d-19c2-493e-bc5d-16f3152d5b6e",
+            "name": "AI Agent (OpenAI)",
+            "type": "n8n-nodes-base.openAi",
+            "typeVersion": 1.1,
+            "position": [
+                900,
+                360
+            ]
+        }
+    ],
+    "pinData": {},
+    "connections": {
+        "Schedule Trigger Hourly": {
+            "main": [
+                [
+                    {
+                        "node": "Set Hourly Data",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Schedule Trigger Nightly": {
+            "main": [
+                [
+                    {
+                        "node": "Set Nightly Data",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Telegram Trigger": {
+            "main": [
+                [
+                    {
+                        "node": "Set Telegram Data",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Set Hourly Data": {
+            "main": [
+                [
+                    {
+                        "node": "NoOp (Объединение)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Set Nightly Data": {
+            "main": [
+                [
+                    {
+                        "node": "NoOp (Объединение)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Set Telegram Data": {
+            "main": [
+                [
+                    {
+                        "node": "NoOp (Объединение)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "NoOp (Объединение)": {
+            "main": [
+                [
+                    {
+                        "node": "AI Agent (OpenAI)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    }
+}

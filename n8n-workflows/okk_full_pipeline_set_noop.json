@@ -1,0 +1,497 @@
+{
+    "name": "OKK - Полная Архитектура (Триггеры -> Агент -> Битрикс -> Цикл)",
+    "nodes": [
+        {
+            "parameters": {
+                "rule": {
+                    "interval": [
+                        {
+                            "field": "hours"
+                        }
+                    ]
+                }
+            },
+            "id": "trigger.hourly",
+            "name": "Schedule Trigger Hourly",
+            "type": "n8n-nodes-base.scheduleTrigger",
+            "typeVersion": 1.1,
+            "position": [
+                0,
+                0
+            ]
+        },
+        {
+            "parameters": {
+                "rule": {
+                    "interval": [
+                        {
+                            "field": "hours",
+                            "interval": 12
+                        }
+                    ]
+                }
+            },
+            "id": "trigger.nightly",
+            "name": "Schedule Trigger Nightly",
+            "type": "n8n-nodes-base.scheduleTrigger",
+            "typeVersion": 1.1,
+            "position": [
+                0,
+                200
+            ]
+        },
+        {
+            "parameters": {
+                "updates": [
+                    "message"
+                ],
+                "download": true
+            },
+            "id": "trigger.telegram",
+            "name": "Telegram Trigger",
+            "type": "n8n-nodes-base.telegramTrigger",
+            "typeVersion": 1.1,
+            "position": [
+                0,
+                400
+            ]
+        },
+        {
+            "parameters": {
+                "assignments": {
+                    "assignments": [
+                        {
+                            "id": "set.h.1",
+                            "name": "period",
+                            "value": "последний час",
+                            "type": "string"
+                        },
+                        {
+                            "id": "set.h.2",
+                            "name": "startTime",
+                            "value": "={{ $now.minus({ hours: 1 }).toISO() }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "set.h.3",
+                            "name": "endTime",
+                            "value": "={{ $now.toISO() }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "set.h.4",
+                            "name": "manualText",
+                            "value": "",
+                            "type": "string"
+                        }
+                    ]
+                }
+            },
+            "id": "set.hourly",
+            "name": "Set Hourly Data",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 3.4,
+            "position": [
+                220,
+                0
+            ]
+        },
+        {
+            "parameters": {
+                "assignments": {
+                    "assignments": [
+                        {
+                            "id": "set.n.1",
+                            "name": "period",
+                            "value": "последние 12 часов",
+                            "type": "string"
+                        },
+                        {
+                            "id": "set.n.2",
+                            "name": "startTime",
+                            "value": "={{ $now.minus({ hours: 12 }).toISO() }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "set.n.3",
+                            "name": "endTime",
+                            "value": "={{ $now.toISO() }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "set.n.4",
+                            "name": "manualText",
+                            "value": "",
+                            "type": "string"
+                        }
+                    ]
+                }
+            },
+            "id": "set.nightly",
+            "name": "Set Nightly Data",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 3.4,
+            "position": [
+                220,
+                200
+            ]
+        },
+        {
+            "parameters": {
+                "assignments": {
+                    "assignments": [
+                        {
+                            "id": "set.t.1",
+                            "name": "period",
+                            "value": "ручной запрос",
+                            "type": "string"
+                        },
+                        {
+                            "id": "set.t.2",
+                            "name": "startTime",
+                            "value": "={{ $now.toISO() }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "set.t.3",
+                            "name": "endTime",
+                            "value": "={{ $now.toISO() }}",
+                            "type": "string"
+                        },
+                        {
+                            "id": "set.t.4",
+                            "name": "manualText",
+                            "value": "={{ $json.message.text }}",
+                            "type": "string"
+                        }
+                    ]
+                }
+            },
+            "id": "set.telegram",
+            "name": "Set Telegram Data",
+            "type": "n8n-nodes-base.set",
+            "typeVersion": 3.4,
+            "position": [
+                220,
+                400
+            ]
+        },
+        {
+            "parameters": {},
+            "id": "noop.merge",
+            "name": "NoOp (Объединение)",
+            "type": "n8n-nodes-base.noOp",
+            "typeVersion": 1,
+            "position": [
+                440,
+                200
+            ]
+        },
+        {
+            "parameters": {
+                "resource": "chat",
+                "model": "gpt-4o",
+                "options": {
+                    "responseFormat": "json_object"
+                },
+                "messages": {
+                    "messageValues": [
+                        {
+                            "content": "=Системное время: {{ $now }}\nПериод: {{ $json.period }}\nИнтервал: с {{ $json.startTime }} по {{ $json.endTime }}\nЗапрос юзера: {{ $json.manualText }}\n\nТВОЯ ЗАДАЧА: Вернуть ТОЛЬКО строгий JSON с полями DateFrom и DateTo (ISO 8601). Если юзер указал дату (например \"вчера\"), рассчитай её сам от Системного времени. Если не указал - используй готовый Интервал."
+                        }
+                    ]
+                }
+            },
+            "id": "ai.agent",
+            "name": "AI Agent (Даты)",
+            "type": "n8n-nodes-base.openAi",
+            "typeVersion": 1.1,
+            "position": [
+                660,
+                200
+            ]
+        },
+        {
+            "parameters": {
+                "jsCode": "/* Бронебойный парсер JSON от Агента */\nlet data = { DateFrom: \"\", DateTo: \"\" };\ntry {\n  const aiText = $input.first().json.message.content;\n  const cleanJson = aiText.replace(/```json/g, '').replace(/```/g, '').trim();\n  data = JSON.parse(cleanJson);\n} catch (error) {\n  /* Если агент сошел с ума, берем даты напрямую из триггера как запасной вариант */\n  data.DateFrom = $node[\"NoOp (Объединение)\"].json.startTime;\n  data.DateTo = $node[\"NoOp (Объединение)\"].json.endTime;\n}\nreturn data;"
+            },
+            "id": "parse.json",
+            "name": "Parse JSON (Code - Safe)",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                860,
+                200
+            ]
+        },
+        {
+            "parameters": {
+                "url": "=https://{ваш_домен}.bitrix24.ru/rest/{id_пользователя}/{токен_вебхука}/crm.activity.list",
+                "sendQuery": true,
+                "queryParameters": {
+                    "parameters": [
+                        {
+                            "name": "filter[TYPE_ID]",
+                            "value": "2"
+                        },
+                        {
+                            "name": "filter[>=CREATED]",
+                            "value": "={{ $json.DateFrom }}"
+                        },
+                        {
+                            "name": "filter[<=CREATED]",
+                            "value": "={{ $json.DateTo }}"
+                        },
+                        {
+                            "name": "select[]",
+                            "value": "ID"
+                        },
+                        {
+                            "name": "select[]",
+                            "value": "FILES"
+                        }
+                    ]
+                }
+            },
+            "id": "bitrix.list",
+            "name": "Запрос записей Bitrix24",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.1,
+            "position": [
+                1060,
+                200
+            ]
+        },
+        {
+            "parameters": {
+                "batchSize": 1,
+                "options": {}
+            },
+            "id": "loop.calls",
+            "name": "Loop (По каждому звонку)",
+            "type": "n8n-nodes-base.loop",
+            "typeVersion": 1,
+            "position": [
+                1280,
+                200
+            ]
+        },
+        {
+            "parameters": {
+                "url": "=https://{ваш_домен}.bitrix24.ru/rest/{id_пользователя}/{токен_вебхука}/disk.file.get",
+                "sendQuery": true,
+                "queryParameters": {
+                    "parameters": [
+                        {
+                            "name": "id",
+                            "value": "={{ $json.FILES[0].id }}"
+                        }
+                    ]
+                }
+            },
+            "id": "bitrix.disk",
+            "name": "Bitrix: Получить ссылку файла",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.1,
+            "position": [
+                1500,
+                200
+            ]
+        },
+        {
+            "parameters": {
+                "url": "={{ $json.result.DOWNLOAD_URL }}",
+                "options": {
+                    "response": {
+                        "response": {
+                            "responseFormat": "file",
+                            "outputPropertyName": "data"
+                        }
+                    }
+                }
+            },
+            "id": "download.audio",
+            "name": "Скачать MP3",
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.1,
+            "position": [
+                1720,
+                200
+            ]
+        },
+        {
+            "parameters": {
+                "resource": "audio",
+                "operation": "transcribe",
+                "binaryPropertyName": "data",
+                "language": "ru",
+                "options": {}
+            },
+            "id": "whisper.stt",
+            "name": "OpenAI Whisper",
+            "type": "n8n-nodes-base.openAi",
+            "typeVersion": 1.1,
+            "position": [
+                1940,
+                200
+            ]
+        }
+    ],
+    "pinData": {},
+    "connections": {
+        "Schedule Trigger Hourly": {
+            "main": [
+                [
+                    {
+                        "node": "Set Hourly Data",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Schedule Trigger Nightly": {
+            "main": [
+                [
+                    {
+                        "node": "Set Nightly Data",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Telegram Trigger": {
+            "main": [
+                [
+                    {
+                        "node": "Set Telegram Data",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Set Hourly Data": {
+            "main": [
+                [
+                    {
+                        "node": "NoOp (Объединение)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Set Nightly Data": {
+            "main": [
+                [
+                    {
+                        "node": "NoOp (Объединение)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Set Telegram Data": {
+            "main": [
+                [
+                    {
+                        "node": "NoOp (Объединение)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "NoOp (Объединение)": {
+            "main": [
+                [
+                    {
+                        "node": "AI Agent (Даты)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "AI Agent (Даты)": {
+            "main": [
+                [
+                    {
+                        "node": "Parse JSON (Code - Safe)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Parse JSON (Code - Safe)": {
+            "main": [
+                [
+                    {
+                        "node": "Запрос записей Bitrix24",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Запрос записей Bitrix24": {
+            "main": [
+                [
+                    {
+                        "node": "Loop (По каждому звонку)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Loop (По каждому звонку)": {
+            "main": [
+                [
+                    {
+                        "node": "Bitrix: Получить ссылку файла",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Bitrix: Получить ссылку файла": {
+            "main": [
+                [
+                    {
+                        "node": "Скачать MP3",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Скачать MP3": {
+            "main": [
+                [
+                    {
+                        "node": "OpenAI Whisper",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "OpenAI Whisper": {
+            "main": [
+                [
+                    {
+                        "node": "Loop (По каждому звонку)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    }
+}
