@@ -1,0 +1,64 @@
+{
+  "name": "Bitrix24 Chat Export - TEST BRANCH",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger.manual",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "url": "=https://{ваш-домен}.bitrix24.ru/rest/{user-id}/{webhook-token}/imopenlines.history.get",
+        "method": "POST",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"SESSION_ID\": 12345,\n  \"CHAT_ID\": 6789\n}",
+        "options": {}
+      },
+      "id": "bitrix.chat.history",
+      "name": "Bitrix: Получить историю чата",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [220, 0],
+      "notesInFlow": true,
+      "notes": "Вставьте сюда SESSION_ID и CHAT_ID для теста"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Форматирование сырого ответа Битрикса в читаемый диалог\nconst items = $input.all();\nconst results = [];\n\nfor (const item of items) {\n    const messages = item.json.result || [];\n    let formattedChat = \"\";\n    \n    messages.forEach(msg => {\n        const author = msg.AUTHOR_ID == 0 ? \"Система\" : (msg.AUTHOR_NAME || `ID:${msg.AUTHOR_ID}`);\n        const text = msg.MESSAGE;\n        const date = new Date(msg.DATE_CREATE).toLocaleString('ru-RU');\n        \n        formattedChat += `[${date}] ${author}: ${text}\\n`;\n    });\n\n    results.push({\n        json: {\n            formatted_chat: formattedChat,\n            raw_count: messages.length\n        }\n    });\n}\n\nreturn results;"
+      },
+      "id": "format.chat",
+      "name": "Форматирование Диалога",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 0]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Bitrix: Получить историю чата",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bitrix: Получить историю чата": {
+      "main": [
+        [
+          {
+            "node": "Форматирование Диалога",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
