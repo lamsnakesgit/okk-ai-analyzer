@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Play, Pause, Search, Filter, PhoneCall, CheckCircle2, XCircle, AlertCircle, Loader2 } from 'lucide-react';
+import { Play, Search, Filter, PhoneCall, CheckCircle2, XCircle, AlertCircle, Loader2 } from 'lucide-react';
 import Papa from 'papaparse';
 import { GOOGLE_SHEETS_CSV_URL, COLUMNS, STAGES } from './config';
 
@@ -65,6 +65,13 @@ export default function App() {
   const [calls, setCalls] = useState<CallData[]>([]);
   const [selectedCall, setSelectedCall] = useState<CallData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+
+  // Filters State
+  const [searchQuery, setSearchQuery] = useState('');
+  const [managerFilter, setManagerFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [dateFilter, setDateFilter] = useState('all');
+  const [showFilters, setShowFilters] = useState(false);
 
   // -------------------------------------------------------------
   // Загрузка данных из Google Sheets
@@ -156,6 +163,31 @@ export default function App() {
   }, []);
 
   // -------------------------------------------------------------
+  // Фильтрация Данных
+  // -------------------------------------------------------------
+  const uniqueManagers = Array.from(new Set(calls.map(c => c.manager_name))).filter(name => name !== 'Неизвестный Менеджер');
+  const uniqueDates = Array.from(new Set(calls.map(c => c.call_date.split(' ')[0]))).filter(d => d !== '-');
+
+  const filteredCalls = calls.filter(call => {
+    // Текстовый поиск (по менеджеру, сделке, дате)
+    const matchesSearch = 
+      call.manager_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      call.deal_id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      call.call_date.toLowerCase().includes(searchQuery.toLowerCase());
+      
+    // Фильтр по менеджеру
+    const matchesManager = managerFilter === 'all' || call.manager_name === managerFilter;
+    
+    // Фильтр по статусу оценки
+    const matchesStatus = statusFilter === 'all' || call.status === statusFilter;
+    
+    // Фильтр по дате (вхождение строки даты)
+    const matchesDate = dateFilter === 'all' || call.call_date.includes(dateFilter);
+    
+    return matchesSearch && matchesManager && matchesStatus && matchesDate;
+  });
+
+  // -------------------------------------------------------------
   // Интерфейс Loading
   // -------------------------------------------------------------
   if (isLoading) {
@@ -176,7 +208,7 @@ export default function App() {
     <div className="flex h-screen overflow-hidden text-slate-200">
       
       {/* Левая панель: Спиок звонков */}
-      <aside className="w-96 glass-panel border-r flex flex-col z-10 m-4 rounded-2xl overflow-hidden">
+      <aside className="w-[400px] glass-panel border-r flex flex-col z-10 m-4 rounded-2xl overflow-hidden shrink-0">
         
         {/* Шапка списка */}
         <div className="p-5 border-b border-slate-700/50 bg-slate-900/40">
@@ -192,53 +224,95 @@ export default function App() {
               <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
               <input 
                 type="text" 
-                placeholder="Поиск по менеджеру..." 
+                placeholder="Поиск (имя, дата, ID сделки)..." 
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
                 className="w-full bg-slate-800/50 border border-slate-700 rounded-lg pl-9 pr-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500/50 transition"
               />
             </div>
-            <button className="bg-slate-800/50 border border-slate-700 p-2 rounded-lg hover:bg-slate-700 transition" title="Фильтры">
-              <Filter className="h-4 w-4 text-slate-400" />
+            <button 
+              onClick={() => setShowFilters(!showFilters)}
+              className={`border p-2 rounded-lg transition ${showFilters ? 'bg-cyan-500/20 border-cyan-500/50 text-cyan-400' : 'bg-slate-800/50 border-slate-700 text-slate-400 hover:bg-slate-700'}`} 
+              title="Фильтры"
+            >
+              <Filter className="h-4 w-4" />
             </button>
           </div>
-        </div>
 
-        {/* Список */}
-        <div className="flex-1 overflow-y-auto p-3 space-y-2">
-          {calls.map(call => (
-            <div 
-              key={call.id}
-              onClick={() => setSelectedCall(call)}
-              className={`p-4 rounded-xl cursor-pointer transition-all duration-200 border relative overflow-hidden group 
-                ${selectedCall?.id === call.id 
-                  ? 'bg-slate-800/80 border-cyan-500/40 shadow-[0_0_15px_rgba(6,182,212,0.15)]' 
-                  : 'bg-slate-800/30 border-slate-700/50 hover:bg-slate-800/60'
-                }`}
-            >
-              {selectedCall?.id === call.id && (
-                <div className="absolute left-0 top-0 bottom-0 w-1 bg-cyan-500 shadow-[0_0_10px_#06b6d4]"></div>
-              )}
+          {/* Панель фильтров */}
+          {showFilters && (
+            <div className="mt-3 p-3 bg-slate-800/50 border border-slate-700 rounded-lg flex flex-col gap-3 text-sm animate-in slide-in-from-top-2">
+              <div>
+                <label className="text-xs text-slate-400 mb-1 block">Менеджер</label>
+                <select value={managerFilter} onChange={e => setManagerFilter(e.target.value)} className="w-full bg-slate-900 border border-slate-700 rounded p-1.5 outline-none text-slate-300">
+                  <option value="all">Все менеджеры</option>
+                  {uniqueManagers.map(m => <option key={m} value={m}>{m}</option>)}
+                </select>
+              </div>
               
-              <div className="flex justify-between items-start mb-2">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-xs font-bold text-slate-300">
-                    {call.manager_name.charAt(0)}
-                  </div>
-                  <div>
-                    <h3 className="font-medium text-sm text-slate-100">{call.manager_name}</h3>
-                    <p className="text-xs text-slate-500">{call.call_date}</p>
-                  </div>
+              <div className="flex gap-2">
+                <div className="flex-1">
+                  <label className="text-xs text-slate-400 mb-1 block">Оценка (Рейтинг)</label>
+                  <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="w-full bg-slate-900 border border-slate-700 rounded p-1.5 outline-none text-slate-300">
+                    <option value="all">Любая</option>
+                    <option value="good">Отлично (80-100%)</option>
+                    <option value="warning">Средне (50-79%)</option>
+                    <option value="bad">Плохо (0-49%)</option>
+                  </select>
                 </div>
-                
-                <div className={`px-2 py-1 rounded-md text-xs font-bold flex items-center gap-1
-                  ${call.total_rating >= 80 ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 
-                    call.total_rating >= 50 ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20' : 
-                    'bg-rose-500/10 text-rose-400 border border-rose-500/20'}
-                `}>
-                  {call.total_rating}%
+                <div className="flex-1">
+                  <label className="text-xs text-slate-400 mb-1 block">Дата</label>
+                  <select value={dateFilter} onChange={e => setDateFilter(e.target.value)} className="w-full bg-slate-900 border border-slate-700 rounded p-1.5 outline-none text-slate-300">
+                    <option value="all">За всё время</option>
+                    {uniqueDates.map(d => <option key={d} value={d}>{d}</option>)}
+                  </select>
                 </div>
               </div>
             </div>
-          ))}
+          )}
+        </div>
+
+        {/* Список звонков */}
+        <div className="flex-1 overflow-y-auto p-3 space-y-2">
+          {filteredCalls.length === 0 ? (
+            <div className="text-center text-slate-500 py-10 text-sm">Ничего не найдено по фильтрам</div>
+          ) : (
+            filteredCalls.map(call => (
+              <div 
+                key={call.id}
+                onClick={() => setSelectedCall(call)}
+                className={`p-4 rounded-xl cursor-pointer transition-all duration-200 border relative overflow-hidden group 
+                  ${selectedCall?.id === call.id 
+                    ? 'bg-slate-800/80 border-cyan-500/40 shadow-[0_0_15px_rgba(6,182,212,0.15)]' 
+                    : 'bg-slate-800/30 border-slate-700/50 hover:bg-slate-800/60'
+                  }`}
+              >
+                {selectedCall?.id === call.id && (
+                  <div className="absolute left-0 top-0 bottom-0 w-1 bg-cyan-500 shadow-[0_0_10px_#06b6d4]"></div>
+                )}
+                
+                <div className="flex justify-between items-start mb-2">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-xs font-bold text-slate-300">
+                      {call.manager_name.charAt(0)}
+                    </div>
+                    <div>
+                      <h3 className="font-medium text-sm text-slate-100">{call.manager_name}</h3>
+                      <p className="text-xs text-slate-500">{call.call_date}</p>
+                    </div>
+                  </div>
+                  
+                  <div className={`px-2 py-1 rounded-md text-xs font-bold flex items-center gap-1
+                    ${call.total_rating >= 80 ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 
+                      call.total_rating >= 50 ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20' : 
+                      'bg-rose-500/10 text-rose-400 border border-rose-500/20'}
+                  `}>
+                    {call.total_rating}%
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
         </div>
       </aside>
 
