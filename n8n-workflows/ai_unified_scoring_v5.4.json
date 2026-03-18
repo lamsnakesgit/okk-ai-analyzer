@@ -1,0 +1,47 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "model": "gemini-1.5-pro",
+        "options": {
+          "responseFormat": "json_object"
+        },
+        "text": "=ТЫ — ЭКСПЕРТ ОТДЕЛА КОНТРОЛЯ КАЧЕСТВА (ОКК). Твоя цель: оценить диалог по критериям продаж и полноте заполнения нишевой анкеты.\n\n### ТРАНСКРИПТ ЗВОНКА:\n{{ $json.CLEAN_TEXT }}\n\n### ИНСТРУКЦИЯ ПО АНАЛИЗУ:\n\n#### БЛОК 1: НАВЫКИ ПРОДАЖ (0 или 1 за пункт)\n1. **Greeting**: Приветствие по скрипту.\n2. **Programming**: Озвучивание плана разговора.\n3. **Qualification**: Проведение квалификации клиента.\n4. **Procedure Expl**: Понятное объяснение процедуры банкротства.\n5. **Pain Discovery**: Выявление истинной боли/проблемы клиента.\n6. **Consequences**: Указание на последствия бездействия.\n7. **Service Pres**: Презентация услуги как решения проблемы.\n8. **Price Naming**: Четкое озвучивание цены.\n9. **Objections**: Отработка возражений.\n10. **Closing**: Закрытие на конкретный следующий шаг.\n\n#### БЛОК 2: НИШЕВАЯ АНКЕТА (10 КРИТЕРИЕВ)\nПроверь наличие данных: Возраст, Семья (супруг), Дети, Работа, Инвалидность, Доходы, Долги, Имущество, Сделки за 3 года, Бизнес/Активы.\n\n### ⚡️ КРИТИЧЕСКОЕ ПРАВИЛО (СУПРУГИ):\nЕсли клиент ЖЕНАТ/ЗАМУЖЕМ, менеджер ОБЯЗАН спросить про работу/имущество/доходы супруга(и). Если этого нет — это грубая ошибка.\n\n### ВЕРНИ СТРОГО JSON:\n{\n  \"scores\": {\n    \"greeting\": 0,\n    \"programming\": 0,\n    \"qualification\": 0,\n    \"procedure_expl\": 0,\n    \"pain_discovery\": 0,\n    \"consequences\": 0,\n    \"service_pres\": 0,\n    \"price_naming\": 0,\n    \"objections\": 0,\n    \"closing\": 0\n  },\n  \"product_questionnaire\": {\n    \"filled_count\": (число от 0 до 10),\n    \"missing_fields\": [\"список пропусков\"],\n    \"spouse_check\": \"Да/Нет/Не женат\",\n    \"is_spouse_data_missing\": (true/false)\n  },\n  \"analysis\": {\n    \"checklist\": \"📋 ЧЕК-ЛИСТ ОКК:\\n1. ...\\n2. ...\",\n    \"feedback\": \"🟢 СИЛЬНЫЕ СТОРОНЫ:\\n• ...\\n\\n🔴 ЗОНЫ РОСТА:\\n• ...\",\n    \"recommendations\": \"💡 СОВЕТ ТРЕНЕРА:\\n...\",\n    \"summary\": \"краткое описание сути звонка до 300 символов\",\n    \"short_verdict\": \"🔥 КРАТКО ДЛЯ ТГ: Лид квалифицирован, скрипт соблюден на 80%, назначена онлайн-встреча.\",\n    \"total_score\": (число 0-100)\n  }\n}"
+      },
+      "id": "ai.scoring.unified.v5.4",
+      "name": "Gemini (Unified Scoring)",
+      "type": "n8n-nodes-base.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        200,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "/* Универсальный парсер Продажи + Продукт */\nlet result = {\n  total_score: 0,\n  verdict: \"\",\n  summary: \"\",\n  filled_pct: \"0%\",\n  missing_info: \"\",\n  spouse_alert: \"\",\n  sales_skills: \"\"\n};\n\ntry {\n  const aiOutput = $input.first().json.output;\n  const data = typeof aiOutput === 'string' ? JSON.parse(aiOutput) : aiOutput;\n  \n  const q = data.product_questionnaire || {};\n  const a = data.analysis || {};\n  \n  // Считаем прогресс по анкете\n  const filledPct = (q.filled_count || 0) * 10;\n  \n  result = {\n    total_score: a.total_score || 0,\n    verdict: a.short_verdict || \"\",\n    summary: a.summary || \"\",\n    filled_pct: filledPct + \"%\",\n    missing_info: q.missing_fields ? q.missing_fields.join(', ') : \"\",\n    spouse_alert: q.is_spouse_data_missing ? \"⚠️ НЕТ ДАННЫХ ПО СУПРУГУ\" : \"ОК\",\n    sales_skills: a.feedback || \"\"\n  };\n} catch (e) {\n  result.summary = \"Ошибка парсинга JSON\";\n}\n\nreturn result;"
+      },
+      "id": "code.parser.unified.v5.4",
+      "name": "Parse Unified Scoring",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        450,
+        600
+      ]
+    }
+  ],
+  "connections": {
+    "Gemini (Unified Scoring)": {
+      "main": [
+        [
+          {
+            "node": "Parse Unified Scoring",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

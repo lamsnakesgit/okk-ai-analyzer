@@ -1,0 +1,47 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "model": "gemini-1.5-pro",
+        "options": {
+          "responseFormat": "json_object"
+        },
+        "text": "=ТЫ — ЭКСПЕРТ ОКК. Твоя задача — провести глубокий аудит звонка по двум направлениям.\n\n### ТРАНСКРИПТ:\n{{ $json.CLEAN_TEXT }}\n\n### 1. БЛОК: НАВЫКИ ПРОДАЖ (Макс 50 баллов)\nОцени по 10 баллов за каждый пункт:\n- Приветствие и установление контакта.\n- Выявление истинной боли клиента.\n- Вежливость и культура речи.\n- Отработка возражений.\n- Закрытие на конкретный следующий шаг (назначение встречи/сбор документов).\n\n### 2. БЛОК: НИШЕВЫЕ ВОПРОСЫ / АНКЕТА (Макс 50 баллов)\nПроверь наличие 10 критических данных для банкротства:\n1. Возраст. 2. Семейное положение (есть ли супруг). 3. Дети (несовершеннолетние). 4. Работа (официальная/нет). 5. Инвалидность. 6. Доходы (все виды). 7. Долги (сумма/просрочка). 8. Имущество (дом/авто). 9. Сделки за 3 года. 10. Активы (бизнес/скот).\n\n### ⚡️ КРИТИЧЕСКОЕ ПРАВИЛО (СУПРУГИ):\nЕсли в диалоге выяснилось, что клиент ЖЕНАТ/ЗАМУЖЕМ, но менеджер не спросил про работу/имущество/доходы супруга(и) — БЛОК 2 обнуляется (0 баллов).\n\n### ВЕРНИ СТРОГО JSON:\n{\n  \"sales_score\": (число 0-50),\n  \"product_score\": (число 0-50),\n  \"total_score\": (сумма баллов),\n  \"summary\": \"резюме звонка\",\n  \"missing_fields\": [\"что забыл спросить по анкете\"],\n  \"spouse_status\": \"уточнены ли данные по супругу (Да/Нет/Не женат)\",\n  \"sales_critique\": \"отзыв по навыкам продаж\",\n  \"positive_moments\": \"что сделано круто\"\n}"
+      },
+      "id": "ai.scoring.node.v5.4",
+      "name": "Gemini (Скоринг 50/50)",
+      "type": "n8n-nodes-base.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        200,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "/* Парсер 50/50 */\nlet result = {\n  total_score: 0,\n  sales_part: \"0/50\",\n  product_part: \"0/50\",\n  summary: \"Ошибка анализа\",\n  missing: \"\",\n  spouse_info: \"Н/Д\"\n};\n\ntry {\n  const aiOutput = $input.first().json.output;\n  const data = typeof aiOutput === 'string' ? JSON.parse(aiOutput) : aiOutput;\n\n  result = {\n    total_score: data.total_score || 0,\n    sales_part: (data.sales_score || 0) + \"/50\",\n    product_part: (data.product_score || 0) + \"/50\",\n    summary: data.summary || \"\",\n    missing: data.missing_fields ? data.missing_fields.join(', ') : \"\",\n    spouse_info: data.spouse_status || \"\"\n  };\n} catch (e) {\n  result.summary = \"Ошибка парсинга JSON\";\n}\n\nreturn result;"
+      },
+      "id": "code.parser.node.v5.4",
+      "name": "Parse Result (50/50)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        450,
+        400
+      ]
+    }
+  ],
+  "connections": {
+    "Gemini (Скоринг 50/50)": {
+      "main": [
+        [
+          {
+            "node": "Parse Result (50/50)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

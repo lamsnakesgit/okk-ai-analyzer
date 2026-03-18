@@ -1,0 +1,183 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "/* Инициализация пагинации */\nreturn {\n  next_start: 0,\n  items: [],\n  dateFrom: $node[\"Parse JSON (Code - Safe)\"].json.DateFrom,\n  dateTo: $node[\"Parse JSON (Code - Safe)\"].json.DateTo\n};"
+      },
+      "id": "pagination.init",
+      "name": "Init Pagination",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://{ВАШ_ДОМЕН}.bitrix24.kz/rest/{USER_ID}/{TOKEN}/crm.activity.list",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "filter[TYPE_ID]",
+              "value": "2"
+            },
+            {
+              "name": "filter[>=CREATED]",
+              "value": "={{ $node[\"Init Pagination\"].json.dateFrom }}"
+            },
+            {
+              "name": "filter[<=CREATED]",
+              "value": "={{ $node[\"Init Pagination\"].json.dateTo }}"
+            },
+            {
+              "name": "start",
+              "value": "={{ $node[\"Init Pagination\"].json.next_start }}"
+            },
+            {
+              "name": "select[]",
+              "value": "ID"
+            },
+            {
+              "name": "select[]",
+              "value": "START_TIME"
+            },
+            {
+              "name": "select[]",
+              "value": "AUTHOR_ID"
+            },
+            {
+              "name": "select[]",
+              "value": "FILES"
+            }
+          ]
+        }
+      },
+      "id": "pagination.api",
+      "name": "Bitrix CRM List (Page)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        1300,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "/* Накопление результатов */\nconst newItems = $input.all().map(i => i.json.result).flat();\nconst totalItems = ($node[\"Init Pagination\"].json.items || []).concat(newItems);\nconst next = $input.first().json.next || 0;\n\nreturn {\n  next_start: next,\n  items: totalItems,\n  dateFrom: $node[\"Init Pagination\"].json.dateFrom,\n  dateTo: $node[\"Init Pagination\"].json.dateTo\n};"
+      },
+      "id": "pagination.accumulator",
+      "name": "Accumulate Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "type": "string"
+          },
+          "conditions": [
+            {
+              "id": "check.next",
+              "leftValue": "={{ $json.next_start }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "larger"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "pagination.check",
+      "name": "Has More Pages?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1700,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "seconds"
+      },
+      "id": "pagination.wait",
+      "name": "Rate Limit Wait",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1500,
+        400
+      ]
+    }
+  ],
+  "connections": {
+    "Init Pagination": {
+      "main": [
+        [
+          {
+            "node": "Bitrix CRM List (Page)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bitrix CRM List (Page)": {
+      "main": [
+        [
+          {
+            "node": "Accumulate Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Accumulate Data": {
+      "main": [
+        [
+          {
+            "node": "Has More Pages?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has More Pages?": {
+      "main": [
+        [
+          {
+            "node": "Rate Limit Wait",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Rate Limit Wait": {
+      "main": [
+        [
+          {
+            "node": "Init Pagination",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

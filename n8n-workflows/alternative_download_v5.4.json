@@ -1,0 +1,26 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "url": "={{ $json.FILES[0].url }}&auth=vomecmiid2tw8dbh",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "id": "direct_download_crm",
+      "name": "Скачать Аудио (Прямая ссылка)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        1660,
+        200
+      ]
+    }
+  ],
+  "connections": {}
+}

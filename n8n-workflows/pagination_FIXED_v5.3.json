@@ -1,0 +1,214 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "/* 1. Инициализация (ВСТАВИТЬ ПОСЛЕ НОДЫ ДАТ) */\n// Эта нода запускается ТОЛЬКО ОДИН РАЗ\nreturn {\n  DateFrom: $('Code in JavaScript1').item.json.DateFrom,\n  DateTo: $('Code in JavaScript1').item.json.DateTo\n};"
+      },
+      "id": "2ad39154-8f20-40e0-809c-d2e84b0329f5",
+      "name": "Init Pagination v5.3",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -5800,
+        1800
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://henrybonnar.bitrix24.kz/rest/179788/vomecmiid2tw8dbh/crm.activity.list",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "filter[TYPE_ID]",
+              "value": "2"
+            },
+            {
+              "name": "filter[>=CREATED]",
+              "value": "={{ $node[\"Init Pagination v5.3\"].json.DateFrom }}"
+            },
+            {
+              "name": "filter[<=CREATED]",
+              "value": "={{ $node[\"Init Pagination v5.3\"].json.DateTo }}"
+            },
+            {
+              "name": "start",
+              "value": "={{ $node[\"Calculate Next\"].json.next_start ?? 0 }}"
+            },
+            {
+              "name": "select[]",
+              "value": "ID"
+            },
+            {
+              "name": "select[]",
+              "value": "START_TIME"
+            },
+            {
+              "name": "select[]",
+              "value": "END_TIME"
+            },
+            {
+              "name": "select[]",
+              "value": "AUTHOR_ID"
+            },
+            {
+              "name": "select[]",
+              "value": "OWNER_ID"
+            },
+            {
+              "name": "select[]",
+              "value": "OWNER_TYPE_ID"
+            },
+            {
+              "name": "select[]",
+              "value": "FILES"
+            }
+          ]
+        }
+      },
+      "id": "abae4fd7-bca2-4009-9904-0cb280736e45",
+      "name": "Bitrix CRM List (Page)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        -5500,
+        1800
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "/* 3. Расчет следующего шага */\nconst next = $input.first().json.next || 0;\nreturn { next_start: next };"
+      },
+      "id": "71a2e801-218a-4d46-ad61-bb94d76de78a",
+      "name": "Calculate Next",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -5300,
+        1800
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "type": "string"
+          },
+          "conditions": [
+            {
+              "id": "check.next",
+              "leftValue": "={{ $json.next_start }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "larger"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "1bbfe64b-0b0a-4060-bb04-e2a3e8bf932b",
+      "name": "Has More Pages?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -5100,
+        1800
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "seconds"
+      },
+      "id": "b8142ac8-95dc-49fb-9176-c17204e6d525",
+      "name": "Wait 1s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -5300,
+        2000
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "/* 6. ФИНАЛЬНАЯ СБОРКА ВСЕХ СТРАНИЦ */\n// Собираем ВСЕ ответы ноды 'Bitrix CRM List (Page)'\nconst allPages = $(\"Bitrix CRM List (Page)\").all();\nconst allItems = allPages.map(page => page.json.result).flat();\n\nconst out = [];\nfor (const item of allItems) {\n  if (item && item.FILES && item.FILES.length > 0) {\n    const fileUrl = item.FILES[0].url;\n    const match = fileUrl.match(/ownerId=(\\d+)/);\n    const extractedId = match ? match[1] : item.ID;\n\n    const startStr = item.START_TIME || new Date().toISOString();\n    const duration = Math.round((new Date(item.END_TIME || startStr) - new Date(startStr)) / 1000);\n\n    out.push({\n      json: {\n        ...item,\n        DEAL_ID: extractedId,\n        CALL_START: startStr,\n        DURATION: duration + \" сек.\",\n        CRM_LINK: `https://henrybonnar.bitrix24.kz/crm/deal/details/${extractedId}/`,\n        CLEAN_TEXT: \"[Готов к AI]\"\n      }\n    });\n  }\n}\nreturn out;"
+      },
+      "id": "3ecf683b-7a65-4779-bef5-00d9a54b8297",
+      "name": "Final Assemble 729+",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -4900,
+        1800
+      ]
+    }
+  ],
+  "connections": {
+    "Init Pagination v5.3": {
+      "main": [
+        [
+          {
+            "node": "Bitrix CRM List (Page)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bitrix CRM List (Page)": {
+      "main": [
+        [
+          {
+            "node": "Calculate Next",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Next": {
+      "main": [
+        [
+          {
+            "node": "Has More Pages?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has More Pages?": {
+      "main": [
+        [
+          {
+            "node": "Wait 1s",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Final Assemble 729+",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 1s": {
+      "main": [
+        [
+          {
+            "node": "Bitrix CRM List (Page)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

@@ -1,0 +1,214 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "/* 1. Инициализация (ВСТАВИТЬ ПОСЛЕ НОДЫ ДАТ) */\nreturn {\n  next_start: 0,\n  items: [],\n  dateFrom: $('Code in JavaScript1').item.json.DateFrom,\n  dateTo: $('Code in JavaScript1').item.json.DateTo\n};"
+      },
+      "id": "pagination.init",
+      "name": "Init Pagination v5.3",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -5500,
+        2000
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://henrybonnar.bitrix24.kz/rest/179788/vomecmiid2tw8dbh/crm.activity.list",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "filter[TYPE_ID]",
+              "value": "2"
+            },
+            {
+              "name": "filter[>=CREATED]",
+              "value": "={{ $node[\"Init Pagination v5.3\"].json.dateFrom }}"
+            },
+            {
+              "name": "filter[<=CREATED]",
+              "value": "={{ $node[\"Init Pagination v5.3\"].json.dateTo }}"
+            },
+            {
+              "name": "start",
+              "value": "={{ $node[\"Init Pagination v5.3\"].json.next_start }}"
+            },
+            {
+              "name": "select[]",
+              "value": "ID"
+            },
+            {
+              "name": "select[]",
+              "value": "START_TIME"
+            },
+            {
+              "name": "select[]",
+              "value": "END_TIME"
+            },
+            {
+              "name": "select[]",
+              "value": "AUTHOR_ID"
+            },
+            {
+              "name": "select[]",
+              "value": "OWNER_ID"
+            },
+            {
+              "name": "select[]",
+              "value": "OWNER_TYPE_ID"
+            },
+            {
+              "name": "select[]",
+              "value": "FILES"
+            }
+          ]
+        }
+      },
+      "id": "pagination.api",
+      "name": "Bitrix List (Цикл сбора)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        -5300,
+        2000
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "/* 3. Накопление страниц */\nconst newItems = $input.first().json.result || [];\nconst next = $input.first().json.next || 0;\nconst currentItems = $node[\"Init Pagination v5.3\"].json.items || [];\n\nreturn {\n  next_start: next,\n  items: currentItems.concat(newItems),\n  dateFrom: $node[\"Init Pagination v5.3\"].json.dateFrom,\n  dateTo: $node[\"Init Pagination v5.3\"].json.dateTo\n};"
+      },
+      "id": "pagination.accumulator",
+      "name": "Accumulate Pages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -5100,
+        2000
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "type": "string"
+          },
+          "conditions": [
+            {
+              "id": "check.next",
+              "leftValue": "={{ $json.next_start }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "larger"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "pagination.check",
+      "name": "More Pages?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -4900,
+        2000
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "seconds"
+      },
+      "id": "pagination.wait",
+      "name": "Wait 1s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -5100,
+        2200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "/* 6. ФИНАЛЬНЫЙ ФОРМАТ (ИСПРАВЛЕННЫЙ) */\n// ОСНОВНАЯ ПРАВКА: берем из поля .items, а не .result\nconst items = $input.first().json.items || []; \nconst out = [];\n\nfor (const item of items) {\n  if (item.FILES && item.FILES.length > 0) {\n    const fileUrl = item.FILES[0].url;\n    const match = fileUrl.match(/ownerId=(\\d+)/);\n    const extractedId = match ? match[1] : item.ID;\n\n    const startStr = item.START_TIME || new Date().toISOString();\n    const endStr = item.END_TIME || startStr;\n    const start = new Date(startStr);\n    const end = new Date(endStr);\n    const duration = Math.round((end - start) / 1000);\n\n    out.push({\n      json: {\n        ...item,\n        DEAL_ID: extractedId,\n        CALL_START: startStr,\n        DURATION: duration + \" сек.\",\n        CRM_LINK: `https://henrybonnar.bitrix24.kz/crm/deal/details/${extractedId}/`,\n        CLEAN_TEXT: \"[Ждет анализа]\"\n      }\n    });\n  }\n}\nreturn out;"
+      },
+      "id": "final.prepare",
+      "name": "Final Prepare (V5.3)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -4700,
+        2000
+      ]
+    }
+  ],
+  "connections": {
+    "Init Pagination v5.3": {
+      "main": [
+        [
+          {
+            "node": "Bitrix List (Цикл сбора)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bitrix List (Цикл сбора)": {
+      "main": [
+        [
+          {
+            "node": "Accumulate Pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Accumulate Pages": {
+      "main": [
+        [
+          {
+            "node": "More Pages?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "More Pages?": {
+      "main": [
+        [
+          {
+            "node": "Wait 1s",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Final Prepare (V5.3)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 1s": {
+      "main": [
+        [
+          {
+            "node": "Init Pagination v5.3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

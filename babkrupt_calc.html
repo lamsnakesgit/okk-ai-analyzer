@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Калькулятор банкротства</title>
+    <style>
+        :root {
+            --bg: #f5f1e8;
+            --card: #ffffff;
+            --accent: #e8dcc4;
+            --highlight: #8b6f47;
+            --text: #2d2416;
+            --success: #5a7d3a;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 1.8rem;
+            color: var(--highlight);
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(139, 111, 71, 0.1), 0 4px 16px rgba(139, 111, 71, 0.05);
+            border: 1px solid var(--accent);
+        }
+
+        .card h2 {
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--accent);
+            color: var(--highlight);
+        }
+
+        .form-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .form-row:last-child {
+            border-bottom: none;
+        }
+
+        .form-row label {
+            flex: 1;
+            font-size: 0.95rem;
+        }
+
+        .form-row input[type="number"],
+        .form-row select {
+            width: 180px;
+            padding: 10px 14px;
+            border: none;
+            border-radius: 8px;
+            background: var(--accent);
+            color: var(--text);
+            font-size: 1rem;
+            text-align: right;
+        }
+
+        .form-row select {
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .form-row input:focus,
+        .form-row select:focus {
+            outline: 2px solid var(--highlight);
+        }
+
+        .auto-field {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+        }
+
+        .auto-field .value {
+            font-weight: bold;
+            color: var(--success);
+            font-size: 1.1rem;
+        }
+
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 16px 0;
+            margin-top: 10px;
+            border-top: 2px solid var(--highlight);
+            font-size: 1.3rem;
+        }
+
+        .total-row .value {
+            color: var(--highlight);
+            font-weight: bold;
+        }
+
+        /* Results Table */
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .results-table th,
+        .results-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .results-table th {
+            color: #aaa;
+            font-weight: 500;
+            font-size: 0.85rem;
+        }
+
+        .results-table td:last-child {
+            text-align: right;
+            font-weight: bold;
+            color: var(--success);
+        }
+
+        .results-table tr:hover {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .section-title {
+            font-size: 0.9rem;
+            color: #888;
+            margin: 20px 0 10px 0;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        @media (max-width: 600px) {
+            .form-row {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 8px;
+            }
+
+            .form-row input,
+            .form-row select {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>Калькулятор банкротства</h1>
+
+        <!-- PARAMETERS & SERVICES -->
+        <div class="card">
+            <h2>Параметры и дополнительные услуги</h2>
+
+            <div class="form-row" style="margin-bottom: 20px;">
+                <label>Общая сумма задолженности</label>
+                <input type="number" id="debt" value="7500000" min="0" step="100000">
+            </div>
+
+            <table class="results-table">
+                <thead>
+                    <tr>
+                        <th>Услуга / Параметр</th>
+                        <th style="text-align: center;">Выбор / Кол-во</th>
+                        <th style="text-align: right;">Цена</th>
+                        <th style="text-align: right;">Итого</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Базовая стоимость услуги (10% от долга)</td>
+                        <td style="text-align: center;">—</td>
+                        <td id="basePriceLabel" style="text-align: right;">—</td>
+                        <td id="serviceBase">—</td>
+                    </tr>
+                    <tr>
+                        <td>Защита в Апелляционном/Верховном суде <br><small style="color: #00d26a;">(При судебном
+                                банкротстве)</small></td>
+                        <td style="text-align: center;">
+                            <select id="t_court" style="width: 80px;">
+                                <option value="yes">Да</option>
+                                <option value="no" selected>Нет</option>
+                            </select>
+                        </td>
+                        <td style="text-align: right;">200 000 ₸</td>
+                        <td id="serviceCourt">—</td>
+                    </tr>
+                    <tr>
+                        <td>Сохранение имущества</td>
+                        <td style="text-align: center;">
+                            <select id="t_property" style="width: 80px;">
+                                <option value="yes">Да</option>
+                                <option value="no" selected>Нет</option>
+                            </select>
+                        </td>
+                        <td style="text-align: right;">250 000 ₸</td>
+                        <td id="serviceProperty">—</td>
+                    </tr>
+                    <tr>
+                        <td>Развод супругов (через суд)</td>
+                        <td style="text-align: center;">
+                            <select id="t_divorce" style="width: 80px;">
+                                <option value="yes">Да</option>
+                                <option value="no" selected>Нет</option>
+                            </select>
+                        </td>
+                        <td style="text-align: right;">100 000 ₸</td>
+                        <td id="serviceDivorce">—</td>
+                    </tr>
+                    <tr>
+                        <td>Раздел имущества</td>
+                        <td style="text-align: center;">
+                            <select id="t_division" style="width: 80px;">
+                                <option value="yes">Да</option>
+                                <option value="no" selected>Нет</option>
+                            </select>
+                        </td>
+                        <td style="text-align: right;">150 000 ₸</td>
+                        <td id="serviceDivision">—</td>
+                    </tr>
+                    <tr>
+                        <td>Закрытие ИП / КХ</td>
+                        <td style="text-align: center;">
+                            <select id="t_ieClose" style="width: 80px;">
+                                <option value="yes">Да</option>
+                                <option value="no" selected>Нет</option>
+                            </select>
+                        </td>
+                        <td style="text-align: right;">50 000 ₸</td>
+                        <td id="serviceIeClose">—</td>
+                    </tr>
+                    <tr>
+                        <td>Закрытие бездействующих ТОО</td>
+                        <td style="text-align: center;">
+                            <input type="number" id="t_llcCount" value="0" min="0" max="20" style="width: 70px;">
+                        </td>
+                        <td style="text-align: right;">100 000 ₸</td>
+                        <td id="serviceLLC">—</td>
+                    </tr>
+                    <tr>
+                        <td>Узаконение документов на имущество</td>
+                        <td style="text-align: center;">
+                            <input type="number" id="t_legalization" value="0" min="0" max="20" style="width: 70px;">
+                        </td>
+                        <td style="text-align: right;">70 000 ₸</td>
+                        <td id="serviceLegalization">—</td>
+                    </tr>
+                    <tr>
+                        <td>Вывод из статуса гаранта/созаемщика</td>
+                        <td style="text-align: center;">
+                            <select id="t_guarantor" style="width: 80px;">
+                                <option value="yes">Да</option>
+                                <option value="no" selected>Нет</option>
+                            </select>
+                        </td>
+                        <td style="text-align: right;">100 000 ₸</td>
+                        <td id="serviceGuarantor">—</td>
+                    </tr>
+                    <tr>
+                        <td>Утилизация авто</td>
+                        <td style="text-align: center;">
+                            <input type="number" id="t_utilization" value="0" min="0" max="20" style="width: 70px;">
+                        </td>
+                        <td style="text-align: right;">50 000 ₸</td>
+                        <td id="serviceUtilization">—</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- AUTO CALCULATIONS -->
+        <div class="card">
+            <h2>Расчёт</h2>
+            <div class="auto-field">
+                <span>Вид банкротства</span>
+                <span class="value" id="outType">Судебное</span>
+            </div>
+            <div class="auto-field">
+                <span>Базовая стоимость (10%, мин. 300к)</span>
+                <span class="value" id="outBase">0 ₸</span>
+            </div>
+            <div class="auto-field">
+                <span>Дополнительные услуги</span>
+                <span class="value" id="outExtra">0 ₸</span>
+            </div>
+            <div class="total-row">
+                <span>ИТОГОВАЯ СТОИМОСТЬ</span>
+                <span class="value" id="outTotal">0 ₸</span>
+            </div>
+            <div class="auto-field"
+                style="margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.1);">
+                <span>Выгода для клиента</span>
+                <span class="value" id="outBenefit" style="color: #00d26a;">0 ₸</span>
+            </div>
+        </div>
+
+        <!-- PAYMENT OPTIONS -->
+        <div class="card">
+            <h2>Варианты оплаты</h2>
+            <table class="results-table">
+                <thead>
+                    <tr>
+                        <th>Вариант</th>
+                        <th>Детали</th>
+                        <th>Стоимость</th>
+                        <th>Скидка/Наценка</th>
+                        <th style="white-space: nowrap;">Срок (мес)<br><small
+                                style="font-weight: normal; color: #666;">(до 12-18 мес)</small></th>
+                        <th>Ежемесячно</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Полная оплата</td>
+                        <td>Скидка 10%</td>
+                        <td id="payFull">0 ₸</td>
+                        <td id="payFullDiff" style="color: var(--success);">0 ₸</td>
+                        <td>—</td>
+                        <td>—</td>
+                    </tr>
+                    <tr>
+                        <td>Взнос 50%</td>
+                        <td id="pay50Details">Взнос 50%, скидка 20% на остаток</td>
+                        <td id="pay50Down" style="display:none;"></td> <!-- Скрыто, используем для расчетов -->
+                        <td id="pay50Total">0 ₸</td>
+                        <td id="pay50Discount" style="color: var(--success);">0 ₸</td>
+                        <td><input type="number" id="pay50Months" value="10" min="1" max="48"
+                                style="width: 60px; text-align: center;"></td>
+                        <td id="pay50Monthly">0 ₸ / мес</td>
+                    </tr>
+                    <tr>
+                        <td>Взнос 30%</td>
+                        <td id="pay30Details">Взнос 30%, скидка 10% на остаток</td>
+                        <td id="pay30Down" style="display:none;"></td>
+                        <td id="pay30Total">0 ₸</td>
+                        <td id="pay30Discount" style="color: var(--success);">0 ₸</td>
+                        <td><input type="number" id="pay30Months" value="10" min="1" max="48"
+                                style="width: 60px; text-align: center;"></td>
+                        <td id="pay30Monthly">0 ₸ / мес</td>
+                    </tr>
+                    <tr>
+                        <td>Kaspi рассрочка</td>
+                        <td>Без переплат</td>
+                        <td id="payKaspiTotal">0 ₸</td>
+                        <td>0 ₸</td>
+                        <td>12</td>
+                        <td id="payKaspi">0 ₸ / мес</td>
+                    </tr>
+                    <tr>
+                        <td>Рассрочка от компании</td>
+                        <td>Наценка +15%</td>
+                        <td id="payCompanyTotal">0 ₸</td>
+                        <td id="payCompanyDiff" style="color: var(--highlight);">0 ₸</td>
+                        <td><input type="number" id="payCompanyMonths" value="12" min="1" max="48"
+                                style="width: 60px; text-align: center;"></td>
+                        <td id="payCompany">0 ₸ / мес</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- ========== КАЛЬКУЛЯТОР №2: ВПС ========== -->
+        <div style="margin-top: 60px; padding-top: 40px; border-top: 3px solid var(--accent);">
+            <h1 style="text-align: center; margin-bottom: 30px;">Калькулятор ВПС (Восстановление Платёжеспособности)
+            </h1>
+
+            <!-- INPUTS ВПС -->
+            <div class="card">
+                <h2>Параметры</h2>
+                <div class="form-row">
+                    <label>Сумма долга</label>
+                    <input type="number" id="vpsDebt" value="7000000" min="0" step="100000">
+                </div>
+                <div class="form-row">
+                    <label>Текущий ежемесячный платёж клиента</label>
+                    <input type="number" id="vpsCurrentPayment" value="380000" min="0" step="10000">
+                </div>
+            </div>
+
+            <!-- ВЫГОДА ВПС -->
+            <div class="card">
+                <h2>Выгода для клиента</h2>
+                <div class="auto-field">
+                    <span>Текущий ежемесячный платёж</span>
+                    <span class="value" id="vpsOutCurrent">0 ₸ / мес</span>
+                </div>
+                <div class="auto-field">
+                    <span>Платёж по ВПС (долг / 60 месяцев)</span>
+                    <span class="value" id="vpsOutNew">0 ₸ / мес</span>
+                </div>
+                <div class="total-row">
+                    <span>ВЫГОДА КЛИЕНТА (экономия / мес)</span>
+                    <span class="value" id="vpsOutBenefit">0 ₸ / мес</span>
+                </div>
+                <div
+                    style="margin-top: 20px; padding: 16px; background: var(--accent); border-radius: 8px; font-size: 0.9rem; line-height: 1.6;">
+                    <strong>Важно:</strong> Данные расчёты ориентировочные со слов клиента. Точные расчёты после
+                    получения кредитного отчёта.
+                    <br><br>
+                    <em>Наша услуга окупится через: <strong id="vpsPaybackMonths">0</strong> мес. (в зависимости от
+                        количества месяцев посчитайте)</em>
+                </div>
+            </div>
+
+            <!-- РАСЧЁТ ВПС -->
+            <div class="card">
+                <h2>Расчёт стоимости</h2>
+                <div class="auto-field">
+                    <span>Стоимость услуги ВПС (10% от долга)</span>
+                    <span class="value" id="vpsOutService">0 ₸</span>
+                </div>
+                <div class="auto-field">
+                    <span>Оплата ФУ (85 000 ₸ × 6 месяцев)</span>
+                    <span class="value" id="vpsOutFU">510 000 ₸</span>
+                </div>
+                <div class="total-row">
+                    <span>ИТОГО ВПС с учётом ФУ</span>
+                    <span class="value" id="vpsOutTotal">0 ₸</span>
+                </div>
+                <div
+                    style="margin-top: 16px; padding: 12px; background: var(--accent); border-radius: 6px; font-size: 0.85rem;">
+                    <strong>Примечание:</strong> Оплата ФУ (финансового управляющего) — 85 000 ₸ каждый месяц. Обычно
+                    процедура длится 6 месяцев, но может завершиться быстрее (за 4-5 месяцев).
+                </div>
+            </div>
+
+            <!-- VARIANTY OPLATY VPS -->
+            <div class="card">
+                <h2>Варианты оплаты</h2>
+                <table class="results-table">
+                    <thead>
+                        <tr>
+                            <th>Вариант</th>
+                            <th>Детали</th>
+                            <th>Стоимость</th>
+                            <th>Скидка/Наценка</th>
+                            <th style="white-space: nowrap;">Срок (мес)<br><small
+                                    style="font-weight: normal; color: #666;">(до 10-12 мес)</small></th>
+                            <th>Ежемесячно</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Полная оплата</td>
+                            <td>Скидка 10%</td>
+                            <td id="vpsPayFull">0 ₸</td>
+                            <td id="vpsPayFullDiff" style="color: var(--success);">0 ₸</td>
+                            <td>—</td>
+                            <td>—</td>
+                        </tr>
+                        <tr>
+                            <td>Взнос 50%</td>
+                            <td id="vpsPay50Details">Взнос 50%, скидка 20% на остаток</td>
+                            <td id="vpsPay50Total">0 ₸</td>
+                            <td id="vpsPay50Discount" style="color: var(--success);">0 ₸</td>
+                            <td><input type="number" id="vpsPay50Months" value="6" min="1" max="48"
+                                    style="width: 60px; text-align: center;"></td>
+                            <td id="vpsPay50Monthly">0 ₸ / мес</td>
+                        </tr>
+                        <tr>
+                            <td>Взнос 30%</td>
+                            <td id="vpsPay30Details">Взнос 30%, скидка 10% на остаток</td>
+                            <td id="vpsPay30Total">0 ₸</td>
+                            <td id="vpsPay30Discount" style="color: var(--success);">0 ₸</td>
+                            <td><input type="number" id="vpsPay30Months" value="6" min="1" max="48"
+                                    style="width: 60px; text-align: center;"></td>
+                            <td id="vpsPay30Monthly">0 ₸ / мес</td>
+                        </tr>
+                        <tr>
+                            <td>Kaspi рассрочка</td>
+                            <td>Без переплат</td>
+                            <td id="vpsPayKaspiTotal">0 ₸</td>
+                            <td>0 ₸</td>
+                            <td>12</td>
+                            <td id="vpsPayKaspi">0 ₸ / мес</td>
+                        </tr>
+                        <tr>
+                            <td>Рассрочка от компании</td>
+                            <td>Наценка +15%</td>
+                            <td id="vpsPayCompanyTotal">0 ₸</td>
+                            <td id="vpsPayCompanyDiff" style="color: var(--highlight);">0 ₸</td>
+                            <td><input type="number" id="vpsPayCompanyMonths" value="6" min="1" max="48"
+                                    style="width: 60px; text-align: center;"></td>
+                            <td id="vpsPayCompany">0 ₸ / мес</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== CONSTANTS =====
+        const MRP_THRESHOLD = 6928000; // 1600 МРП
+        const MIN_BASE = 300000;       // Минимум для любого типа
+
+        // ===== FORMATTERS =====
+        const fmt = (n) => new Intl.NumberFormat('ru-RU').format(Math.round(n)) + ' ₸';
+        const fmtMonth = (n) => new Intl.NumberFormat('ru-RU').format(Math.round(n)) + ' ₸ / мес';
+
+        // ===== GET VALUES =====
+        const getNum = (id) => Number(document.getElementById(id).value) || 0;
+        const getBool = (id) => document.getElementById(id).value === 'yes';
+
+        // ===== MAIN CALCULATION =====
+        function calculate() {
+            // Inputs
+            const debt = getNum('debt');
+            const llcCount = getNum('t_llcCount');
+
+            const hasCourt = document.getElementById('t_court').value === 'yes';
+            const hasProperty = document.getElementById('t_property').value === 'yes';
+            const hasDivorce = document.getElementById('t_divorce').value === 'yes';
+            const hasDivision = document.getElementById('t_division').value === 'yes';
+            const hasIeClose = document.getElementById('t_ieClose').value === 'yes';
+            const hasGuarantor = document.getElementById('t_guarantor').value === 'yes';
+            const legalizationCount = getNum('t_legalization');
+            const utilizationCount = getNum('t_utilization');
+
+            const months30 = getNum('pay30Months') || 10;
+            const months50 = getNum('pay50Months') || 10;
+            const monthsCompany = getNum('payCompanyMonths') || 12;
+
+            // 1. Тип банкротства
+            const isSudebnoye = debt >= MRP_THRESHOLD;
+            const typeName = isSudebnoye ? 'Судебное' : 'Внесудебное';
+
+            // 2. Базовая стоимость: MAX(10%, минимум 300к)
+            const baseCost = Math.max(debt * 0.10, MIN_BASE);
+
+            // 3. Дополнительные услуги
+            const courtCost = hasCourt ? 200000 : 0;
+            const propCost = hasProperty ? 250000 : 0;
+            const divoCost = hasDivorce ? 100000 : 0;
+            const diviCost = hasDivision ? 150000 : 0;
+            const ieCost = hasIeClose ? 50000 : 0;
+            const llcCost = llcCount * 100000;
+            const legalizationCost = legalizationCount * 70000;
+            const guarantorCost = hasGuarantor ? 100000 : 0;
+            const utilizationCost = utilizationCount * 50000;
+
+            const extra = courtCost + propCost + divoCost + diviCost + ieCost + llcCost + legalizationCost + guarantorCost + utilizationCost;
+
+            // 4. Итого
+            const total = baseCost + extra;
+
+            // ===== PAYMENT OPTIONS =====
+            const cashRate = 0.85;
+            const accountRate = 0.90;
+            const companyMarkup = 1.15;
+
+            const payFull = total * 0.90;
+            const payFullDiff = total * 0.10;
+            const payKaspi = total / 12;
+            const payCompanyTotal = total * 1.15;
+            const payCompanyMonthly = payCompanyTotal / monthsCompany;
+            const companyDiff = payCompanyTotal - total;
+
+            // Взнос 30%
+            const down30 = total * 0.30;
+            const remainder30 = total - down30;
+            const discount30 = remainder30 * 0.10;
+            const installment30 = remainder30 - discount30;
+            const monthly30 = installment30 / months30;
+
+            // Взнос 50%
+            const down50 = total * 0.50;
+            const remainder50 = total - down50;
+            const discount50 = remainder50 * 0.20;
+            const installment50 = remainder50 - discount50;
+            const monthly50 = installment50 / months50;
+
+            // ===== UPDATE UI =====
+            document.getElementById('serviceBase').textContent = fmt(baseCost);
+            document.getElementById('basePriceLabel').textContent = "мин. 300 000 ₸";
+
+            document.getElementById('outType').textContent = typeName;
+            document.getElementById('outBase').textContent = fmt(baseCost);
+            document.getElementById('outExtra').textContent = fmt(extra);
+            document.getElementById('outTotal').textContent = fmt(total);
+
+            document.getElementById('payFull').textContent = fmt(payFull);
+            document.getElementById('payFullDiff').textContent = fmt(payFullDiff);
+            document.getElementById('payKaspiTotal').textContent = fmt(total);
+            document.getElementById('payKaspi').textContent = fmtMonth(payKaspi);
+            document.getElementById('payCompanyTotal').textContent = fmt(payCompanyTotal);
+            document.getElementById('payCompanyDiff').textContent = fmt(companyDiff);
+            document.getElementById('payCompany').textContent = fmtMonth(payCompanyMonthly);
+
+            document.getElementById('pay30Details').innerHTML = `Взнос 30%: <b>${fmt(down30)}</b><br>Рассрочка на: <b>${fmt(installment30)}</b><br><small>(вкл. скидку 10% на остаток)</small>`;
+            document.getElementById('pay30Total').textContent = fmt(down30 + installment30);
+            document.getElementById('pay30Discount').textContent = fmt(discount30);
+            document.getElementById('pay30Monthly').textContent = fmtMonth(monthly30);
+
+            document.getElementById('pay50Details').innerHTML = `Взнос 50%: <b>${fmt(down50)}</b><br>Рассрочка на: <b>${fmt(installment50)}</b><br><small>(вкл. скидку 20% на остаток)</small>`;
+            document.getElementById('pay50Total').textContent = fmt(down50 + installment50);
+            document.getElementById('pay50Discount').textContent = fmt(discount50);
+            document.getElementById('pay50Monthly').textContent = fmtMonth(monthly50);
+
+            // Выгода для клиента
+            const benefit = debt - total;
+            document.getElementById('outBenefit').textContent = fmt(benefit);
+
+            // ===== UPDATE SERVICES BREAKDOWN =====
+            document.getElementById('serviceCourt').textContent = hasCourt ? fmt(courtCost) : '—';
+            document.getElementById('serviceProperty').textContent = hasProperty ? fmt(propCost) : '—';
+            document.getElementById('serviceDivorce').textContent = hasDivorce ? fmt(divoCost) : '—';
+            document.getElementById('serviceDivision').textContent = hasDivision ? fmt(diviCost) : '—';
+            document.getElementById('serviceIeClose').textContent = hasIeClose ? fmt(ieCost) : '—';
+            document.getElementById('serviceLLC').textContent = llcCost > 0 ? fmt(llcCost) : '—';
+            document.getElementById('serviceLegalization').textContent = legalizationCost > 0 ? fmt(legalizationCost) : '—';
+            document.getElementById('serviceGuarantor').textContent = hasGuarantor ? fmt(guarantorCost) : '—';
+            document.getElementById('serviceUtilization').textContent = utilizationCost > 0 ? fmt(utilizationCost) : '—';
+        }
+
+        // ===== BIND EVENTS =====
+        document.querySelectorAll('input, select').forEach(el => {
+            el.addEventListener('input', calculate);
+            el.addEventListener('change', calculate);
+        });
+
+        // Initial calculation
+        calculate();
+
+        // ===== ВПС КАЛЬКУЛЯТОР =====
+        function calculateVPS() {
+            const vpsDebt = getNum('vpsDebt');
+            const vpsCurrent = getNum('vpsCurrentPayment');
+
+            // Платёж по ВПС (долг / 60 месяцев)
+            const vpsNew = vpsDebt / 60;
+            const vpsBenefit = vpsCurrent - vpsNew;
+
+            // Стоимость услуги ВПС (10% от долга)
+            const vpsService = vpsDebt * 0.1;
+            const vpsFU = 510000; // 85 000 × 6 месяцев
+            const vpsTotal = vpsService + vpsFU;
+
+            // Динамический расчет окупаемости
+            const paybackMonths = vpsBenefit > 0 ? Math.ceil(vpsTotal / vpsBenefit) : 0;
+
+            // Получаем месяцы для рассрочки
+            const months50 = getNum('vpsPay50Months') || 6;
+            const months30 = getNum('vpsPay30Months') || 6;
+            const monthsCompany = getNum('vpsPayCompanyMonths') || 6;
+
+            // Варианты оплаты (теперь все от vpsTotal)
+            const vpsPayFull = vpsTotal * 0.90; // -10%
+            const vpsPayKaspiMonthly = vpsTotal / 12;
+            const vpsPayCompanyTotal = vpsTotal * 1.15; // +15%
+            const vpsPayCompanyMonthly = vpsPayCompanyTotal / monthsCompany;
+
+            const vpsFullDiff = vpsTotal - vpsPayFull;
+            const vpsCompanyDiff = vpsPayCompanyTotal - vpsTotal;
+
+            // Рассрочка 50%
+            const vpsPay50Down = vpsTotal * 0.50;
+            const vpsPay50Remainder = vpsTotal - vpsPay50Down;
+            const vpsPay50Discount = vpsPay50Remainder * 0.20;
+            const vpsPay50Installment = vpsPay50Remainder - vpsPay50Discount;
+            const vpsPay50Monthly = vpsPay50Installment / months50;
+
+            // Рассрочка 30%
+            const vpsPay30Down = vpsTotal * 0.30;
+            const vpsPay30Remainder = vpsTotal - vpsPay30Down;
+            const vpsPay30Discount = vpsPay30Remainder * 0.10;
+            const vpsPay30Installment = vpsPay30Remainder - vpsPay30Discount;
+            const vpsPay30Monthly = vpsPay30Installment / months30;
+
+            // Обновление UI
+            document.getElementById('vpsOutCurrent').textContent = fmtMonth(vpsCurrent);
+            document.getElementById('vpsOutNew').textContent = fmtMonth(vpsNew);
+            document.getElementById('vpsOutBenefit').textContent = fmtMonth(vpsBenefit);
+            document.getElementById('vpsPaybackMonths').textContent = paybackMonths;
+
+            document.getElementById('vpsOutService').textContent = fmt(vpsService);
+            document.getElementById('vpsOutTotal').textContent = fmt(vpsTotal);
+
+            document.getElementById('vpsPayFull').textContent = fmt(vpsPayFull);
+            document.getElementById('vpsPayFullDiff').textContent = fmt(vpsFullDiff);
+            document.getElementById('vpsPayKaspiTotal').textContent = fmt(vpsTotal);
+            document.getElementById('vpsPayKaspi').textContent = fmtMonth(vpsPayKaspiMonthly);
+            document.getElementById('vpsPayCompanyTotal').textContent = fmt(vpsPayCompanyTotal);
+            document.getElementById('vpsPayCompanyDiff').textContent = fmt(vpsCompanyDiff);
+            document.getElementById('vpsPayCompany').textContent = fmtMonth(vpsPayCompanyMonthly);
+
+            document.getElementById('vpsPay50Details').innerHTML = `Взнос 50%: <b>${fmt(vpsPay50Down)}</b><br>Рассрочка на: <b>${fmt(vpsPay50Installment)}</b><br><small>(вкл. скидку 20% на остаток)</small>`;
+            document.getElementById('vpsPay50Total').textContent = fmt(vpsPay50Down + vpsPay50Installment);
+            document.getElementById('vpsPay50Discount').textContent = fmt(vpsPay50Discount);
+            document.getElementById('vpsPay50Monthly').textContent = fmtMonth(vpsPay50Monthly);
+
+            document.getElementById('vpsPay30Details').innerHTML = `Взнос 30%: <b>${fmt(vpsPay30Down)}</b><br>Рассрочка на: <b>${fmt(vpsPay30Installment)}</b><br><small>(вкл. скидку 10% на остаток)</small>`;
+            document.getElementById('vpsPay30Total').textContent = fmt(vpsPay30Down + vpsPay30Installment);
+            document.getElementById('vpsPay30Discount').textContent = fmt(vpsPay30Discount);
+            document.getElementById('vpsPay30Monthly').textContent = fmtMonth(vpsPay30Monthly);
+        }
+
+        // ===== BIND EVENTS ВПС =====
+        ['vpsDebt', 'vpsCurrentPayment', 'vpsPay50Months', 'vpsPay30Months', 'vpsPayCompanyMonths'].forEach(id => {
+            document.getElementById(id).addEventListener('input', calculateVPS);
+        });
+
+        // Initial calculation ВПС
+        calculateVPS();
+    </script>
+
+</body>
+
+</html>
