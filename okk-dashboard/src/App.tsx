@@ -71,6 +71,7 @@ export default function App() {
   const [managerFilter, setManagerFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [dateFilter, setDateFilter] = useState('all');
+  const [lengthFilter, setLengthFilter] = useState('all');
   const [showFilters, setShowFilters] = useState(false);
 
   // -------------------------------------------------------------
@@ -183,8 +184,25 @@ export default function App() {
     
     // Фильтр по дате (вхождение строки даты)
     const matchesDate = dateFilter === 'all' || call.call_date.includes(dateFilter);
+
+    // Фильтр по длине звонка
+    let matchesLength = true;
+    if (lengthFilter !== 'all') {
+      // call_length is like "00:01:45" or "01:20" or just string. Try to parse total seconds
+      const parts = call.call_length.split(':').map(Number);
+      let totalSeconds = 0;
+      if (parts.length === 3) {
+        totalSeconds = parts[0] * 3600 + parts[1] * 60 + parts[2];
+      } else if (parts.length === 2) {
+        totalSeconds = parts[0] * 60 + parts[1];
+      }
+      
+      if (lengthFilter === 'short') matchesLength = totalSeconds <= 60; // <= 1 min
+      if (lengthFilter === 'medium') matchesLength = totalSeconds > 60 && totalSeconds <= 180; // 1-3 min
+      if (lengthFilter === 'long') matchesLength = totalSeconds > 180; // > 3 min
+    }
     
-    return matchesSearch && matchesManager && matchesStatus && matchesDate;
+    return matchesSearch && matchesManager && matchesStatus && matchesDate && matchesLength;
   });
 
   // -------------------------------------------------------------
@@ -239,20 +257,29 @@ export default function App() {
             </button>
           </div>
 
-          {/* Панель фильтров */}
+        {/* Панель фильтров */}
           {showFilters && (
             <div className="mt-3 p-3 bg-slate-800/50 border border-slate-700 rounded-lg flex flex-col gap-3 text-sm animate-in slide-in-from-top-2">
-              <div>
-                <label className="text-xs text-slate-400 mb-1 block">Менеджер</label>
-                <select value={managerFilter} onChange={e => setManagerFilter(e.target.value)} className="w-full bg-slate-900 border border-slate-700 rounded p-1.5 outline-none text-slate-300">
-                  <option value="all">Все менеджеры</option>
-                  {uniqueManagers.map(m => <option key={m} value={m}>{m}</option>)}
-                </select>
+              <div className="flex gap-2">
+                <div className="flex-1">
+                  <label className="text-xs text-slate-400 mb-1 block">Менеджер</label>
+                  <select value={managerFilter} onChange={e => setManagerFilter(e.target.value)} className="w-full bg-slate-900 border border-slate-700 rounded p-1.5 outline-none text-slate-300">
+                    <option value="all">Все</option>
+                    {uniqueManagers.map(m => <option key={m} value={m}>{m}</option>)}
+                  </select>
+                </div>
+                <div className="flex-1">
+                  <label className="text-xs text-slate-400 mb-1 block">Дата</label>
+                  <select value={dateFilter} onChange={e => setDateFilter(e.target.value)} className="w-full bg-slate-900 border border-slate-700 rounded p-1.5 outline-none text-slate-300">
+                    <option value="all">Любая</option>
+                    {uniqueDates.map(d => <option key={d} value={d}>{d}</option>)}
+                  </select>
+                </div>
               </div>
               
               <div className="flex gap-2">
                 <div className="flex-1">
-                  <label className="text-xs text-slate-400 mb-1 block">Оценка (Рейтинг)</label>
+                  <label className="text-xs text-slate-400 mb-1 block">Оценка</label>
                   <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="w-full bg-slate-900 border border-slate-700 rounded p-1.5 outline-none text-slate-300">
                     <option value="all">Любая</option>
                     <option value="good">Отлично (80-100%)</option>
@@ -261,10 +288,12 @@ export default function App() {
                   </select>
                 </div>
                 <div className="flex-1">
-                  <label className="text-xs text-slate-400 mb-1 block">Дата</label>
-                  <select value={dateFilter} onChange={e => setDateFilter(e.target.value)} className="w-full bg-slate-900 border border-slate-700 rounded p-1.5 outline-none text-slate-300">
-                    <option value="all">За всё время</option>
-                    {uniqueDates.map(d => <option key={d} value={d}>{d}</option>)}
+                  <label className="text-xs text-slate-400 mb-1 block">Длина звонка</label>
+                  <select value={lengthFilter} onChange={e => setLengthFilter(e.target.value)} className="w-full bg-slate-900 border border-slate-700 rounded p-1.5 outline-none text-slate-300">
+                    <option value="all">Любая</option>
+                    <option value="short">До 1 мин</option>
+                    <option value="medium">1 - 3 мин</option>
+                    <option value="long">Более 3 мин</option>
                   </select>
                 </div>
               </div>
