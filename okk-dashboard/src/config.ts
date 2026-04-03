@@ -28,6 +28,7 @@ export const COLUMNS = {
 
   // Доп фильтры
   deal_id: "ID сделки",
+  deal_url: "Ссылка на сделку (deal_url)",
   call_length: "Длина диалога",
 };
 

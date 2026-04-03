@@ -15,6 +15,7 @@ interface CallData {
   transcript: string;
   ai_feedback: string;
   deal_id: string;
+  deal_url: string;
   call_length: string;
   scores: Record<string, number>; // ключ: название этапа, значение: 1 или 0
 }
@@ -30,6 +31,7 @@ const MOCK_CALLS: CallData[] = [
     total_rating: 92,
     status: 'good',
     deal_id: '10452',
+    deal_url: '#',
     call_length: '12 мин. 5 сек.',
     transcript: "М: Здравствуйте, это юридическая компания. Меня зовут Анна.\nК: Да, здравствуйте. У меня проблемы с кредитами.\nМ: Поняла вас. Давайте разберем вашу ситуацию.",
     ai_feedback: "Отличный звонок. Менеджер выявила боли клиента, но слишком быстро перешла к решению проблемы, забыв детально описать последствия бездействия.",
@@ -50,6 +52,7 @@ const MOCK_CALLS: CallData[] = [
     total_rating: 45,
     status: 'bad',
     deal_id: '10455',
+    deal_url: '#',
     call_length: '2 мин. 10 сек.',
     transcript: "М: Алло, Иван на связи. Звоню по заявке.\nК: Ой, мне сейчас неудобно...\nМ: Ну ладно, перезвоню позже.",
     ai_feedback: "Критическая ошибка. Менеджер не проработал отговорку 'неудобно говорить', не назначил точное время перезвона.",
@@ -133,6 +136,7 @@ export default function App() {
                 total_rating: isNaN(rating) ? 0 : rating,
                 status: rating > 80 ? 'good' : rating > 50 ? 'warning' : 'bad',
                 deal_id: row[COLUMNS.deal_id] || '-',
+                deal_url: row[COLUMNS.deal_url] || '',
                 call_length: row[COLUMNS.call_length] || '-',
                 transcript: row[COLUMNS.transcript] || 'Транскрипт отсутствует',
                 ai_feedback: row[COLUMNS.ai_feedback] || 'Нет фидбека',
@@ -363,6 +367,19 @@ export default function App() {
                 </div>
               </div>
               <div className="flex gap-3">
+                 {selectedCall.deal_url && (
+                    <a 
+                      href={selectedCall.deal_url.startsWith('http') ? selectedCall.deal_url : `https://${selectedCall.deal_url}`} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="h-10 px-4 mr-4 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-lg text-sm font-medium transition flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <span>Открыть сделку</span>
+                      <svg className="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                      </svg>
+                    </a>
+                 )}
                  <div className="text-center">
                    <div className="text-3xl font-bold text-slate-100 flex items-baseline gap-1">
                      {selectedCall.total_rating}
